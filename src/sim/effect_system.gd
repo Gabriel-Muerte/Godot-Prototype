@@ -1,0 +1,58 @@
+class_name EffectSystem extends RefCounted
+## Aplica componentes de magia por "handler". Novos tipos: register("nome", callable).
+signal effect_applied(caster: Actor, target: Actor, effect: SpellEffectDef, magnitude: float)
+signal effect_expired(target: Actor, effect_id: String)
+
+var db: ContentDB
+var _handlers: Dictionary = {}
+
+func _init(content: ContentDB) -> void:
+	db = content
+	register(&"damage", _damage)
+	register(&"heal", _heal)
+	register(&"buff", _buff)
+	register(&"mutate", _mutate)
+
+func register(handler: StringName, callable: Callable) -> void:
+	_handlers[handler] = callable
+
+## `area_targets` = atores próximos, já filtrados pelo mundo.
+func cast(caster: Actor, spell: Dictionary, target: Actor, area_targets: Array = []) -> String:
+	var cost := SpellBuilder.cost_of(spell, db)
+	if caster.mana(db) < cost:
+		return "Mana insuficiente (%d necessária)." % cost
+	caster.mana_spent += cost
+	for c: Dictionary in spell.components:
+		var e := db.effect(StringName(c.effect))
+		if e == null or not _handlers.has(e.handler):
+			continue
+		var victims: Array = [caster] if c.range == "self" else [target]
+		if int(c.area) > 0 and c.range != "self":
+			victims.append_array(area_targets)
+		for v: Actor in victims:
+			_handlers[e.handler].call(v, e, c)
+			effect_applied.emit(caster, v, e, float(c.magnitude))
+	return ""
+
+func _damage(target: Actor, _e: SpellEffectDef, c: Dictionary) -> void:
+	var amount := maxf(1.0, float(c.magnitude) - target.stat(&"armor", db))
+	target.damage = minf(target.stat(&"max_hp", db), target.damage + amount)
+
+func _heal(target: Actor, _e: SpellEffectDef, c: Dictionary) -> void:
+	target.damage = maxf(0.0, target.damage - float(c.magnitude))
+
+func _buff(target: Actor, e: SpellEffectDef, c: Dictionary) -> void:
+	# Reaplicar o mesmo efeito renova em vez de acumular
+	target.effects = target.effects.filter(func(x: Dictionary) -> bool: return x.id != String(e.id))
+	target.effects.append({"id": String(e.id), "stat": String(e.param), "magnitude": c.magnitude, "hours": float(c.duration)})
+
+func _mutate(target: Actor, e: SpellEffectDef, _c: Dictionary) -> void:
+	target.body.add_mutation(e.param, db)
+
+func tick(actor: Actor, hours: float) -> void:
+	for i in range(actor.effects.size() - 1, -1, -1):
+		actor.effects[i].hours = float(actor.effects[i].hours) - hours
+		if actor.effects[i].hours <= 0.0:
+			var id: String = actor.effects[i].id
+			actor.effects.remove_at(i)
+			effect_expired.emit(actor, id)

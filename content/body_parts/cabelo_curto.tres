@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_1xx3d"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_boh7d"]
+
+[resource]
+script = ExtResource("2_boh7d")
+slot = &"cabelo"
+visual_layer = &"cabelo_curto"
+z_order = 5
+id = &"cabelo_curto"
+display_name = "Cabelo curto"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_2ahee"]
+
+[resource]
+script = ExtResource("1_2ahee")
+target = "part:torso"
+alleles = {
+"torso_comum": 0.6,
+"torso_esguio": 0.5,
+"torso_robusto": 0.5
+}
+id = &"g_torso"
+display_name = "g_torso"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_djcmu"]
+
+[resource]
+script = ExtResource("1_djcmu")
+target = "part:cabelo"
+alleles = {
+"cabelo_curto": 0.6,
+"cabelo_longo": 0.5,
+"cabelo_raspado": 0.2,
+"cabelo_trancas": 0.5
+}
+id = &"g_cabelo"
+display_name = "g_cabelo"

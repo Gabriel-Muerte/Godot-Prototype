@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_ydl4e"]
+
+[resource]
+script = ExtResource("1_ydl4e")
+names = PackedStringArray("Damião", "Zuleica", "Otto", "Perla", "Caio")
+item_pool = Array[StringName]([&"pistola", &"jaqueta"])
+min_disposition = 0
+max_disposition = 30
+personality = "Falante e negociante, sempre atrás de uma vantagem."
+id = &"mercador"
+display_name = "Mercador"

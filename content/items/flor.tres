@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_3ugwk"]
+
+[resource]
+script = ExtResource("1_3ugwk")
+category = &"gift"
+value = 16
+id = &"flor"
+display_name = "Flor do deserto"

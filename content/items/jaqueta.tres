@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_espmu"]
+
+[resource]
+script = ExtResource("1_espmu")
+category = &"armor"
+tags = Array[StringName]([&"leather"])
+base_stats = {
+"armor": 3
+}
+mod_slots = Array[StringName]([&"forro", &"placa"])
+value = 25
+visual_layer = &"jaqueta"
+id = &"jaqueta"
+display_name = "Jaqueta de couro"

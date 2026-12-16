@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_suji6"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_cfayv"]
+
+[resource]
+script = ExtResource("2_cfayv")
+slot = &"orelhas"
+visual_layer = &"orelhas_felinas"
+z_order = 6
+id = &"orelhas_felinas"
+display_name = "Orelhas felinas"

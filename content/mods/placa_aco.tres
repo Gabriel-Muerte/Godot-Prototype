@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_42it6"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_st0hm"]
+
+[sub_resource type="Resource" id="Resource_rsds5"]
+script = ExtResource("1_42it6")
+stat = &"armor"
+value = 5.0
+
+[resource]
+script = ExtResource("2_st0hm")
+slot = &"placa"
+required_tags = Array[StringName]([&"leather"])
+modifiers = Array[ExtResource("1_42it6")]([SubResource("Resource_rsds5")])
+material_cost = 18
+name_prefix = "blindada"
+visual_layer = &"placa_aco"
+id = &"placa_aco"
+display_name = "Placa de aço"

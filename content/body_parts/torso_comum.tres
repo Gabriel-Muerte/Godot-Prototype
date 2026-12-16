@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_lqfij"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_mnc7m"]
+
+[resource]
+script = ExtResource("2_mnc7m")
+slot = &"torso"
+visual_layer = &"torso"
+z_order = 1
+id = &"torso_comum"
+display_name = "Torso comum"

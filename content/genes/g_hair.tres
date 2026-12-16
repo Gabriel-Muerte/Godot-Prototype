@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_vtw75"]
+
+[resource]
+script = ExtResource("1_vtw75")
+kind = 2
+target = "color:hair"
+alleles = {
+"azul": 0.1,
+"branco": 0.2,
+"castanho": 0.7,
+"loiro": 0.3,
+"preto": 0.9,
+"ruivo": 0.3
+}
+weights = {
+"azul": 0.2,
+"branco": 0.3
+}
+id = &"g_hair"
+display_name = "g_hair"

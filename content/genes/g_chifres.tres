@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_6eoku"]
+
+[resource]
+script = ExtResource("1_6eoku")
+target = "part:chifres"
+alleles = {
+"chifres_curtos": 0.5,
+"chifres_curvos": 0.4,
+"nenhum": 0.8
+}
+weights = {
+"nenhum": 12
+}
+id = &"g_chifres"
+display_name = "g_chifres"

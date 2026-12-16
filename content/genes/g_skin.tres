@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_cab0n"]
+
+[resource]
+script = ExtResource("1_cab0n")
+kind = 2
+target = "color:skin"
+alleles = {
+"azulada": 0.2,
+"bronzeada": 0.5,
+"clara": 0.3,
+"morena": 0.6,
+"negra": 0.7,
+"oliva": 0.5
+}
+weights = {
+"azulada": 0.2
+}
+mutation_chance = 0.01
+id = &"g_skin"
+display_name = "g_skin"

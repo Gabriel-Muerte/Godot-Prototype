@@ -1,0 +1,101 @@
+class_name Actor extends RefCounted
+## Jogador e NPCs usam a MESMA classe, logo os mesmos sistemas de corpo, item e magia.
+const ADULT_AGE := 18
+const PLAYER_ID := 0
+
+var id: int = PLAYER_ID
+var name: String = "Viajante"
+var age: float = 25.0
+var archetype: StringName
+var body := Body.new()
+var genome: Dictionary = {}
+var inventory: Array[ItemInstance] = []
+var equipped: Dictionary = {}       # "weapon"/"armor" -> ItemInstance (também está no inventário)
+var spells: Array[Dictionary] = []  # ver SpellBuilder
+var effects: Array[Dictionary] = [] # efeitos ativos com duração
+var damage: float = 0.0
+var mana_spent: float = 0.0
+var relationship := Relationship.new()
+var parents: Array[int] = []
+var ancestors: Array[int] = []  # pais, avós... (impede romance entre parentes)
+var partner_id: int = -1
+var resident: bool = false
+
+func is_adult() -> bool:
+	return age >= ADULT_AGE
+
+func modifiers(db: ContentDB) -> Array:
+	var out := body.modifiers(db)
+	for it: ItemInstance in equipped.values():
+		# Armaduras repassam estatísticas ao portador; armas guardam as próprias.
+		if db.item(it.def_id).category == &"armor":
+			out.append(Stats.make(&"armor", it.stat(&"armor", db)))
+	for e in effects:
+		if e.has("stat"):
+			out.append(Stats.make(StringName(e.stat), float(e.magnitude)))
+	return out
+
+func stat(stat_name: StringName, db: ContentDB) -> float:
+	var base: Dictionary = {&"max_hp": 100.0, &"max_mana": 100.0, &"armor": 0.0, &"strength": 10.0, &"speed": 10.0, &"charisma": 10.0}
+	return Stats.resolve(float(base.get(stat_name, 0.0)), stat_name, modifiers(db))
+
+func hp(db: ContentDB) -> float:
+	return maxf(0.0, stat(&"max_hp", db) - damage)
+
+func mana(db: ContentDB) -> float:
+	return maxf(0.0, stat(&"max_mana", db) - mana_spent)
+
+func is_related_to(other: Actor) -> bool:
+	if ancestors.has(other.id) or other.ancestors.has(id):
+		return true
+	for p in ancestors:
+		if other.ancestors.has(p):
+			return true
+	return false
+
+func to_dict() -> Dictionary:
+	var items: Array = []
+	var eq: Dictionary = {}
+	for i in inventory.size():
+		items.append(inventory[i].to_dict())
+		for slot: String in equipped:
+			if equipped[slot] == inventory[i]:
+				eq[slot] = i
+	return {"id": id, "name": name, "age": age, "archetype": archetype, "body": body.to_dict(),
+		"genome": genome.duplicate(true), "inventory": items, "equipped": eq,
+		"spells": spells.duplicate(true), "effects": effects.duplicate(true), "damage": damage,
+		"mana_spent": mana_spent, "relationship": relationship.to_dict(), "parents": parents.duplicate(), "ancestors": ancestors.duplicate(),
+		"partner_id": partner_id, "resident": resident}
+
+static func from_dict(d: Dictionary, db: ContentDB) -> Actor:
+	var a := Actor.new()
+	a.id = int(d.id)
+	a.name = d.name
+	a.age = float(d.age)
+	a.archetype = StringName(d.archetype)
+	a.body = Body.from_dict(d.body)
+	for k: String in d.genome:
+		a.genome[StringName(k)] = d.genome[k]
+	var by_index: Array = []
+	for raw: Dictionary in d.inventory:
+		# Itens de um mod removido são descartados sem quebrar o save
+		var it: ItemInstance = ItemInstance.from_dict(raw) if db.item(StringName(raw.def)) else null
+		by_index.append(it)
+		if it:
+			a.inventory.append(it)
+	for slot: String in d.equipped:
+		var it: ItemInstance = by_index[int(d.equipped[slot])]
+		if it:
+			a.equipped[slot] = it
+	a.spells.assign(d.spells)
+	a.effects.assign(d.effects)
+	a.damage = float(d.damage)
+	a.mana_spent = float(d.mana_spent)
+	a.relationship = Relationship.from_dict(d.relationship)
+	for p: Variant in d.parents:
+		a.parents.append(int(p))
+	for p: Variant in d.ancestors:
+		a.ancestors.append(int(p))
+	a.partner_id = int(d.partner_id)
+	a.resident = d.resident
+	return a

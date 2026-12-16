@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_djcla"]
+
+[resource]
+script = ExtResource("1_djcla")
+category = &"weapon"
+tags = Array[StringName]([&"gun", &"rifle"])
+base_stats = {
+"ammo": 5,
+"damage": 28,
+"noise": 14,
+"range": 60
+}
+mod_slots = Array[StringName]([&"cano", &"boca", &"mira", &"pente"])
+value = 80
+visual_layer = &"rifle"
+id = &"rifle"
+display_name = "Rifle"

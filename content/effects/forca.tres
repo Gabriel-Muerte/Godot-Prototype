@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_fonf6"]
+
+[resource]
+script = ExtResource("1_fonf6")
+school = &"alteracao"
+handler = &"buff"
+param = &"strength"
+max_magnitude = 20
+max_duration = 24
+id = &"forca"
+display_name = "Força"

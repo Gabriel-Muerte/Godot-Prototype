@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_2gatf"]
+[ext_resource type="Script" path="res://src/defs/mutation_def.gd" id="2_p2ym2"]
+
+[sub_resource type="Resource" id="Resource_nl3tr"]
+script = ExtResource("1_2gatf")
+stat = &"speed"
+value = 2.0
+
+[resource]
+script = ExtResource("2_p2ym2")
+part_overrides = {
+&"asas": &"asas_membrana"
+}
+modifiers = Array[ExtResource("1_2gatf")]([SubResource("Resource_nl3tr")])
+id = &"asas_arcanas"
+display_name = "Asas arcanas"

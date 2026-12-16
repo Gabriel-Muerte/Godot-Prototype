@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_1dvnx"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_jw65p"]
+
+[sub_resource type="Resource" id="Resource_4hv5e"]
+script = ExtResource("1_1dvnx")
+stat = &"noise"
+op = 1
+value = -0.7
+
+[sub_resource type="Resource" id="Resource_vocej"]
+script = ExtResource("1_1dvnx")
+stat = &"damage"
+op = 1
+value = -0.05
+
+[resource]
+script = ExtResource("2_jw65p")
+slot = &"boca"
+required_tags = Array[StringName]([&"gun"])
+forbidden_tags = Array[StringName]([&"curto"])
+modifiers = Array[ExtResource("1_1dvnx")]([SubResource("Resource_4hv5e"), SubResource("Resource_vocej")])
+material_cost = 15
+name_prefix = "silenciosa"
+visual_layer = &"silenciador"
+id = &"silenciador"
+display_name = "Silenciador"

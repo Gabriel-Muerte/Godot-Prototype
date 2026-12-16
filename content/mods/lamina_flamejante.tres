@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_hwnpb"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_n60me"]
+
+[sub_resource type="Resource" id="Resource_gs4xc"]
+script = ExtResource("1_hwnpb")
+stat = &"damage"
+op = 1
+value = 0.5
+
+[resource]
+script = ExtResource("2_n60me")
+slot = &"lamina"
+required_tags = Array[StringName]([&"blade"])
+requires_mods = Array[StringName]([&"cabo_isolado"])
+modifiers = Array[ExtResource("1_hwnpb")]([SubResource("Resource_gs4xc")])
+adds_tags = Array[StringName]([&"fogo"])
+material_cost = 20
+name_prefix = "flamejante"
+visual_layer = &"lamina_flamejante"
+id = &"lamina_flamejante"
+display_name = "Lâmina flamejante"

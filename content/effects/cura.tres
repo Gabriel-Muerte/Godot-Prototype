@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_wjx5v"]
+
+[resource]
+script = ExtResource("1_wjx5v")
+school = &"restauracao"
+handler = &"heal"
+min_magnitude = 5
+max_magnitude = 60
+max_area = 5
+id = &"cura"
+display_name = "Cura"

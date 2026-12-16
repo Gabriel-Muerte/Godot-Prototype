@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DialogueLineDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/dialogue_line_def.gd" id="1_244v2"]
+
+[resource]
+script = ExtResource("1_244v2")
+text = "Bom te ver de novo, {player}."
+priority = 2
+min_disposition = 25
+id = &"amigavel"
+display_name = "amigavel"

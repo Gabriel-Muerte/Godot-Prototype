@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_4kw0o"]
+[ext_resource type="Script" path="res://src/defs/mutation_def.gd" id="2_rew02"]
+
+[sub_resource type="Resource" id="Resource_fpnfn"]
+script = ExtResource("1_4kw0o")
+stat = &"speed"
+value = 2.0
+
+[resource]
+script = ExtResource("2_rew02")
+part_overrides = {
+&"cauda": &"cauda_felina",
+&"olhos": &"olhos_fenda",
+&"orelhas": &"orelhas_felinas"
+}
+grants_tags = Array[StringName]([&"felino"])
+modifiers = Array[ExtResource("1_4kw0o")]([SubResource("Resource_fpnfn")])
+heritable = true
+inherit_chance = 0.4
+id = &"tracos_felinos"
+display_name = "Traços felinos"

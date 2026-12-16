@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_uwqmx"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_0n5wo"]
+
+[resource]
+script = ExtResource("2_0n5wo")
+slot = &"olhos"
+tags = Array[StringName]([&"visao_agucada"])
+visual_layer = &"olhos_fenda"
+z_order = 3
+id = &"olhos_fenda"
+display_name = "Olhos em fenda"

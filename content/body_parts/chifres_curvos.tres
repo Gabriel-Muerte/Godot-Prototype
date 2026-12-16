@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_66icn"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_4geg6"]
+
+[sub_resource type="Resource" id="Resource_6jc1u"]
+script = ExtResource("1_66icn")
+stat = &"charisma"
+value = -1.0
+
+[sub_resource type="Resource" id="Resource_5mwda"]
+script = ExtResource("1_66icn")
+stat = &"strength"
+value = 1.0
+
+[resource]
+script = ExtResource("2_4geg6")
+slot = &"chifres"
+modifiers = Array[ExtResource("1_66icn")]([SubResource("Resource_6jc1u"), SubResource("Resource_5mwda")])
+visual_layer = &"chifres_curvos"
+z_order = 7
+id = &"chifres_curvos"
+display_name = "Chifres curvos"

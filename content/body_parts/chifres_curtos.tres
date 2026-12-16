@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_6sv5s"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_ace1c"]
+
+[resource]
+script = ExtResource("2_ace1c")
+slot = &"chifres"
+visual_layer = &"chifres"
+z_order = 7
+id = &"chifres_curtos"
+display_name = "Chifres curtos"

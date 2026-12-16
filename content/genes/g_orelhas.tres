@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_yeq8s"]
+
+[resource]
+script = ExtResource("1_yeq8s")
+target = "part:orelhas"
+alleles = {
+"orelhas_elficas": 0.5,
+"orelhas_felinas": 0.3,
+"orelhas_humanas": 0.8
+}
+weights = {
+"orelhas_elficas": 2,
+"orelhas_humanas": 7
+}
+id = &"g_orelhas"
+display_name = "g_orelhas"

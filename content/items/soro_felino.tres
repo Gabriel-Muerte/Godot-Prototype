@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_ntccx"]
+
+[resource]
+script = ExtResource("1_ntccx")
+category = &"consumable"
+value = 30
+grants_mutation = &"tracos_felinos"
+id = &"soro_felino"
+display_name = "Soro felino"

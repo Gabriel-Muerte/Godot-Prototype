@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_j17tv"]
+[ext_resource type="Script" path="res://src/defs/mutation_def.gd" id="2_6raa5"]
+
+[resource]
+script = ExtResource("2_6raa5")
+part_overrides = {
+&"cauda": &"cauda_reptil",
+&"pele": &"pele_escamas"
+}
+conflicts_with = Array[StringName]([&"tracos_felinos"])
+heritable = true
+id = &"sangue_reptil"
+display_name = "Sangue reptiliano"

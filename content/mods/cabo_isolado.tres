@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_5a4ad"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_qsmku"]
+
+[sub_resource type="Resource" id="Resource_dg0cc"]
+script = ExtResource("1_5a4ad")
+stat = &"speed"
+value = 1.0
+
+[resource]
+script = ExtResource("2_qsmku")
+slot = &"cabo"
+required_tags = Array[StringName]([&"melee"])
+modifiers = Array[ExtResource("1_5a4ad")]([SubResource("Resource_dg0cc")])
+material_cost = 6
+name_prefix = "isolada"
+visual_layer = &"cabo_isolado"
+id = &"cabo_isolado"
+display_name = "Cabo isolado"

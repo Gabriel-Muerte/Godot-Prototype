@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_86q3p"]
+
+[resource]
+script = ExtResource("1_86q3p")
+school = &"ilusao"
+handler = &"buff"
+param = &"charisma"
+base_cost = 1.2
+max_magnitude = 20
+max_duration = 12
+id = &"encanto"
+display_name = "Encanto"

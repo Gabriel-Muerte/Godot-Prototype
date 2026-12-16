@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_tgip1"]
+
+[resource]
+script = ExtResource("1_tgip1")
+target = "part:pernas"
+alleles = {
+"pernas_digitigradas": 0.3,
+"pernas_humanas": 0.9
+}
+weights = {
+"pernas_humanas": 9
+}
+id = &"g_pernas"
+display_name = "g_pernas"

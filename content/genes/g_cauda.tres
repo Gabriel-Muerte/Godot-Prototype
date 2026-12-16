@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_8ykx3"]
+
+[resource]
+script = ExtResource("1_8ykx3")
+target = "part:cauda"
+alleles = {
+"cauda_felina": 0.5,
+"cauda_reptil": 0.4,
+"nenhum": 0.8
+}
+weights = {
+"nenhum": 10
+}
+id = &"g_cauda"
+display_name = "g_cauda"

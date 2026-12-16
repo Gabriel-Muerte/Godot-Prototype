@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="DialogueLineDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/dialogue_line_def.gd" id="1_onhcu"]
+
+[resource]
+script = ExtResource("1_onhcu")
+text = "Não esqueci o que você fez."
+priority = 8
+max_disposition = 20
+required_memory = &"agressao"
+id = &"magoa"
+display_name = "magoa"

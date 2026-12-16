@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_7bu1y"]
+
+[resource]
+script = ExtResource("1_7bu1y")
+school = &"alteracao"
+handler = &"mutate"
+param = &"tracos_felinos"
+base_cost = 60.0
+max_magnitude = 1
+id = &"metamorfose_felina"
+display_name = "Metamorfose felina"

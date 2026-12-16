@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_42xsr"]
+
+[resource]
+script = ExtResource("1_42xsr")
+size = Vector2i(2, 1)
+material_cost = 15
+restores = {
+"fome": 10.0
+}
+capacity = 4
+symbol = "C"
+id = &"cozinha"
+display_name = "Cozinha"

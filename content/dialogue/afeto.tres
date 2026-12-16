@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="DialogueLineDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/dialogue_line_def.gd" id="1_2dpcr"]
+
+[resource]
+script = ExtResource("1_2dpcr")
+text = "Gosto quando você aparece, {player}."
+priority = 6
+required_flags = Array[StringName]([&"romance"])
+id = &"afeto"
+display_name = "afeto"

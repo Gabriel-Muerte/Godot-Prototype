@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_6vl6w"]
+
+[resource]
+script = ExtResource("1_6vl6w")
+school = &"alteracao"
+handler = &"buff"
+param = &"armor"
+base_cost = 1.5
+max_magnitude = 20
+max_duration = 24
+id = &"escudo"
+display_name = "Escudo"

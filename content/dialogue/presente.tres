@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DialogueLineDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/dialogue_line_def.gd" id="1_p6t8d"]
+
+[resource]
+script = ExtResource("1_p6t8d")
+text = "Ainda guardo o que você me deu."
+priority = 3
+required_memory = &"presente"
+disposition_delta = 3
+once = true
+id = &"presente"
+display_name = "presente"

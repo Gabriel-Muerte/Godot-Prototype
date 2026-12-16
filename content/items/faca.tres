@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_yrgju"]
+
+[resource]
+script = ExtResource("1_yrgju")
+category = &"weapon"
+tags = Array[StringName]([&"blade", &"melee"])
+base_stats = {
+"damage": 8,
+"speed": 12
+}
+mod_slots = Array[StringName]([&"lamina", &"cabo"])
+value = 15
+visual_layer = &"faca"
+id = &"faca"
+display_name = "Faca"

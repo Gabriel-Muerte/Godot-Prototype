@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_0styr"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_2kcbs"]
+
+[sub_resource type="Resource" id="Resource_765ru"]
+script = ExtResource("1_0styr")
+stat = &"armor"
+op = 1
+value = 0.25
+
+[resource]
+script = ExtResource("2_2kcbs")
+slot = &"forro"
+required_tags = Array[StringName]([&"leather"])
+modifiers = Array[ExtResource("1_0styr")]([SubResource("Resource_765ru")])
+material_cost = 7
+name_prefix = "acolchoada"
+visual_layer = &"forro_acolchoado"
+id = &"forro_acolchoado"
+display_name = "Forro acolchoado"

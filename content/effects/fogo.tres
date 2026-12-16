@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_pryep"]
+
+[resource]
+script = ExtResource("1_pryep")
+school = &"destruicao"
+handler = &"damage"
+base_cost = 1.2
+min_magnitude = 5
+max_magnitude = 60
+max_area = 10
+id = &"fogo"
+display_name = "Fogo"

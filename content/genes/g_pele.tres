@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_2keeb"]
+
+[resource]
+script = ExtResource("1_2keeb")
+target = "part:pele"
+alleles = {
+"pele_escamas": 0.3,
+"pele_lisa": 0.9
+}
+weights = {
+"pele_lisa": 9
+}
+id = &"g_pele"
+display_name = "g_pele"

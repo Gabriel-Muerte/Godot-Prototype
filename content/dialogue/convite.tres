@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="DialogueLineDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/dialogue_line_def.gd" id="1_hj4jq"]
+
+[resource]
+script = ExtResource("1_hj4jq")
+text = "Essa sua base... tem lugar para mais um?"
+priority = 4
+min_disposition = 40
+forbidden_flags = Array[StringName]([&"convidou"])
+set_flags = Array[StringName]([&"convidou"])
+id = &"convite"
+display_name = "convite"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_77hfw"]
+
+[resource]
+script = ExtResource("1_77hfw")
+names = PackedStringArray("Rocha", "Vera", "Dario", "Ubirajara", "Inês")
+item_pool = Array[StringName]([&"rifle", &"pistola", &"jaqueta"])
+mutation_pool = Array[StringName]([&"musculatura_densa"])
+min_disposition = -20
+max_disposition = 10
+personality = "Direto, desconfiado e leal aos seus."
+id = &"guarda"
+display_name = "Guarda"

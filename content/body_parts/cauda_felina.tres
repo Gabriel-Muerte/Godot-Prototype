@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_m58mh"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_2j4ib"]
+
+[sub_resource type="Resource" id="Resource_b4w7p"]
+script = ExtResource("1_m58mh")
+stat = &"speed"
+value = 1.0
+
+[resource]
+script = ExtResource("2_2j4ib")
+slot = &"cauda"
+modifiers = Array[ExtResource("1_m58mh")]([SubResource("Resource_b4w7p")])
+visual_layer = &"cauda_felina"
+z_order = -1
+id = &"cauda_felina"
+display_name = "Cauda felina"

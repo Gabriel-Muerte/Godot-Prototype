@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_4ts46"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_rhvur"]
+
+[resource]
+script = ExtResource("2_rhvur")
+slot = &"pele"
+id = &"pele_lisa"
+display_name = "Pele lisa"

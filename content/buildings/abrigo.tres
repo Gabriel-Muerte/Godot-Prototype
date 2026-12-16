@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_t3hy4"]
+
+[resource]
+script = ExtResource("1_t3hy4")
+size = Vector2i(2, 2)
+material_cost = 20
+beds = 2
+restores = {
+"descanso": 8.0
+}
+capacity = 2
+symbol = "A"
+id = &"abrigo"
+display_name = "Abrigo"

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="DialogueLineDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/dialogue_line_def.gd" id="1_dkh83"]
+
+[resource]
+script = ExtResource("1_dkh83")
+text = "O que você quer?"
+max_disposition = -11
+id = &"oi_frio"
+display_name = "oi_frio"

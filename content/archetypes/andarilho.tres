@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_ojogt"]
+
+[resource]
+script = ExtResource("1_ojogt")
+names = PackedStringArray("Ícaro", "Nara", "Bento", "Lia", "Teo", "Iara")
+item_pool = Array[StringName]([&"faca", &"pistola", &"jaqueta"])
+mutation_pool = Array[StringName]([&"tracos_felinos", &"musculatura_densa"])
+personality = "Cauteloso, fala pouco, valoriza quem cumpre a palavra."
+id = &"andarilho"
+display_name = "Andarilho"

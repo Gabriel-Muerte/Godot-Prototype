@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="DialogueLineDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/dialogue_line_def.gd" id="1_aki82"]
+
+[resource]
+script = ExtResource("1_aki82")
+text = "Dia difícil por essas bandas, não?"
+id = &"oi"
+display_name = "oi"

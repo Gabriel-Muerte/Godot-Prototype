@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="NeedDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/need_def.gd" id="1_vvjxk"]
+
+[resource]
+script = ExtResource("1_vvjxk")
+decay_per_hour = 3.0
+id = &"fome"
+display_name = "Fome"

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_wrsib"]
+
+[resource]
+script = ExtResource("1_wrsib")
+kind = 1
+target = "value:height"
+min_value = 140.0
+max_value = 215.0
+default_value = 170.0
+variation = 3.0
+id = &"g_height"
+display_name = "g_height"

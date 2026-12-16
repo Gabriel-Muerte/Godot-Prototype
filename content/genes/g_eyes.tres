@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_bsg30"]
+
+[resource]
+script = ExtResource("1_bsg30")
+kind = 2
+target = "color:eyes"
+alleles = {
+"azul": 0.3,
+"castanho": 0.9,
+"cinza": 0.4,
+"dourado": 0.2,
+"verde": 0.5,
+"vermelho": 0.1
+}
+weights = {
+"dourado": 0.2,
+"vermelho": 0.1
+}
+id = &"g_eyes"
+display_name = "g_eyes"
