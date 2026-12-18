@@ -16,3 +16,4 @@ visual_layer = &"cauda_reptil"
 z_order = -1
 id = &"cauda_reptil"
 display_name = "Cauda reptiliana"
+description = "Grossa e pesada."

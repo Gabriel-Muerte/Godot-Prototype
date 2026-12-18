@@ -6,11 +6,15 @@
 script = ExtResource("1_1rl7k")
 target = "part:olhos"
 alleles = {
+"olhos_compostos": 0.2,
 "olhos_comuns": 0.9,
-"olhos_fenda": 0.4
+"olhos_fenda": 0.4,
+"olhos_luminosos": 0.3
 }
 weights = {
-"olhos_comuns": 8
+"olhos_compostos": 0.2,
+"olhos_comuns": 8,
+"olhos_luminosos": 0.4
 }
 id = &"g_olhos"
 display_name = "g_olhos"

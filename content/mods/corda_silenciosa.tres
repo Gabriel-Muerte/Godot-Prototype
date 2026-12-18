@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_4v0vy"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_mwty4"]
+
+[sub_resource type="Resource" id="Resource_v858s"]
+script = ExtResource("1_4v0vy")
+stat = &"noise"
+value = -1.0
+
+[resource]
+script = ExtResource("2_mwty4")
+slot = &"corda"
+required_tags = Array[StringName]([&"bow"])
+modifiers = Array[ExtResource("1_4v0vy")]([SubResource("Resource_v858s")])
+material_cost = 6
+name_prefix = "muda"
+visual_layer = &"corda_silenciosa"
+id = &"corda_silenciosa"
+display_name = "Corda encerada"
+description = "Nenhum estalo."

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_beavk"]
+
+[resource]
+script = ExtResource("1_beavk")
+category = &"head"
+tags = Array[StringName]([&"metal"])
+base_stats = {
+"armor": 2
+}
+mod_slots = Array[StringName]([&"visor", &"forro"])
+value = 18
+visual_layer = &"capacete"
+body_forbidden_tags = Array[StringName]([&"chifrudo"])
+id = &"capacete"
+display_name = "Capacete"
+description = "Protege a cabeça."

@@ -57,13 +57,17 @@ func harmed(npc: Actor, day: int) -> void:
 	npc.relationship.change(-30)
 	npc.relationship.remember(&"agressao", day)
 
-func can_recruit(npc: Actor, free_beds: int) -> String:
+## Carisma acima de 10 reduz a disposição exigida (e abaixo aumenta).
+func recruit_threshold(player: Actor) -> int:
+	return RECRUIT_AT - int(player.stat(&"charisma", db) - 10.0)
+
+func can_recruit(npc: Actor, free_beds: int, threshold := RECRUIT_AT) -> String:
 	if npc.resident:
 		return "%s já mora na sua base." % npc.name
 	if not npc.is_adult():
 		return "Crianças não podem ser recrutadas."
-	if npc.relationship.disposition < RECRUIT_AT:
-		return "%s ainda não confia em você (%d/%d)." % [npc.name, npc.relationship.disposition, RECRUIT_AT]
+	if npc.relationship.disposition < threshold:
+		return "%s ainda não confia em você (%d/%d)." % [npc.name, npc.relationship.disposition, threshold]
 	if free_beds <= 0:
 		return "Não há cama livre. Construa um abrigo."
 	return ""

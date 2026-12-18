@@ -2,6 +2,9 @@ class_name Actor extends RefCounted
 ## Jogador e NPCs usam a MESMA classe, logo os mesmos sistemas de corpo, item e magia.
 const ADULT_AGE := 18
 const PLAYER_ID := 0
+## Categorias que se vestem e repassam armadura ao portador.
+const WORN_CATEGORIES: Array[StringName] = [&"armor", &"head", &"boots"]
+const EQUIP_CATEGORIES: Array[StringName] = [&"weapon", &"armor", &"head", &"boots"]
 
 var id: int = PLAYER_ID
 var name: String = "Viajante"
@@ -28,7 +31,7 @@ func modifiers(db: ContentDB) -> Array:
 	var out := body.modifiers(db)
 	for it: ItemInstance in equipped.values():
 		# Armaduras repassam estatísticas ao portador; armas guardam as próprias.
-		if db.item(it.def_id).category == &"armor":
+		if db.item(it.def_id).category in WORN_CATEGORIES:
 			out.append(Stats.make(&"armor", it.stat(&"armor", db)))
 	for e in effects:
 		if e.has("stat"):
@@ -44,6 +47,30 @@ func hp(db: ContentDB) -> float:
 
 func mana(db: ContentDB) -> float:
 	return maxf(0.0, stat(&"max_mana", db) - mana_spent)
+
+## Primeira tag de `required` que o corpo não tem (ou "" se tem todas).
+func missing_tag(required: Array[StringName], db: ContentDB) -> StringName:
+	var own := body.tags(db)
+	for t in required:
+		if not own.has(t):
+			return t
+	return &""
+
+## "" se este corpo pode equipar o item, senão o motivo.
+func equip_block(item_id: StringName, db: ContentDB) -> String:
+	var def := db.item(item_id)
+	if not EQUIP_CATEGORIES.has(def.category):
+		return "Não é um equipamento."
+	var missing := missing_tag(def.body_required_tags, db)
+	if missing != &"":
+		return "Exige %s." % Tags.label(missing)
+	var own := body.tags(db)
+	for t in def.body_forbidden_tags:
+		if own.has(t):
+			return "Seu corpo não permite: %s." % Tags.label(t)
+	if stat(&"strength", db) < def.min_strength:
+		return "Exige Força %d (atual %d)." % [def.min_strength, stat(&"strength", db)]
+	return ""
 
 func is_related_to(other: Actor) -> bool:
 	if ancestors.has(other.id) or other.ancestors.has(id):

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_hw40e"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_ag7i1"]
+
+[sub_resource type="Resource" id="Resource_cu5hn"]
+script = ExtResource("1_hw40e")
+stat = &"noise"
+value = 3.0
+
+[sub_resource type="Resource" id="Resource_h3lxc"]
+script = ExtResource("1_hw40e")
+stat = &"damage"
+op = 1
+value = 0.15
+
+[resource]
+script = ExtResource("2_ag7i1")
+slot = &"boca"
+required_tags = Array[StringName]([&"gun"])
+modifiers = Array[ExtResource("1_hw40e")]([SubResource("Resource_cu5hn"), SubResource("Resource_h3lxc")])
+material_cost = 11
+name_prefix = "compensada"
+visual_layer = &"compensador"
+id = &"compensador"
+display_name = "Compensador"
+description = "Mais impacto, mais barulho."

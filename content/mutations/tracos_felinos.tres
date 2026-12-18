@@ -21,3 +21,4 @@ heritable = true
 inherit_chance = 0.4
 id = &"tracos_felinos"
 display_name = "Traços felinos"
+description = "Orelhas, cauda e olhos de felino."

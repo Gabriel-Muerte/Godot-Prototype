@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_lxxop"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_obu4b"]
+
+[sub_resource type="Resource" id="Resource_2ogs8"]
+script = ExtResource("1_lxxop")
+stat = &"armor"
+value = 1.0
+
+[resource]
+script = ExtResource("2_obu4b")
+slot = &"forro"
+required_tags = Array[StringName]([&"metal"])
+modifiers = Array[ExtResource("1_lxxop")]([SubResource("Resource_2ogs8")])
+material_cost = 9
+name_prefix = "térmica"
+visual_layer = &"forro_termico"
+id = &"forro_termico"
+display_name = "Forro térmico"
+description = "Amortece pancadas no capacete."

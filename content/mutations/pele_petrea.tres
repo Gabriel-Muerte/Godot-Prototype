@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_q625n"]
+[ext_resource type="Script" path="res://src/defs/mutation_def.gd" id="2_btxj3"]
+
+[sub_resource type="Resource" id="Resource_est6p"]
+script = ExtResource("1_q625n")
+stat = &"armor"
+value = 6.0
+
+[sub_resource type="Resource" id="Resource_lt47r"]
+script = ExtResource("1_q625n")
+stat = &"speed"
+value = -3.0
+
+[resource]
+script = ExtResource("2_btxj3")
+conflicts_with = Array[StringName]([&"metabolismo_acelerado"])
+modifiers = Array[ExtResource("1_q625n")]([SubResource("Resource_est6p"), SubResource("Resource_lt47r")])
+inherit_chance = 0.0
+id = &"pele_petrea"
+display_name = "Pele pétrea"
+description = "A pele endurece como rocha."

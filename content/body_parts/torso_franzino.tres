@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_20bk0"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_wss7y"]
+
+[sub_resource type="Resource" id="Resource_ugi6n"]
+script = ExtResource("1_20bk0")
+stat = &"max_mana"
+value = 15.0
+
+[sub_resource type="Resource" id="Resource_sru01"]
+script = ExtResource("1_20bk0")
+stat = &"max_hp"
+value = -10.0
+
+[resource]
+script = ExtResource("2_wss7y")
+slot = &"torso"
+modifiers = Array[ExtResource("1_20bk0")]([SubResource("Resource_ugi6n"), SubResource("Resource_sru01")])
+visual_layer = &"torso_fino"
+z_order = 1
+id = &"torso_franzino"
+display_name = "Torso franzino"
+description = "Frágil por fora, concentrado por dentro."

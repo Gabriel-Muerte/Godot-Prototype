@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_snprw"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_g7mdd"]
+
+[sub_resource type="Resource" id="Resource_qot5v"]
+script = ExtResource("1_snprw")
+stat = &"armor"
+value = 8.0
+
+[resource]
+script = ExtResource("2_g7mdd")
+slot = &"placa"
+required_tags = Array[StringName]([&"leather"])
+modifiers = Array[ExtResource("1_snprw")]([SubResource("Resource_qot5v")])
+material_cost = 28
+name_prefix = "cerâmica"
+visual_layer = &"placa_ceramica"
+id = &"placa_ceramica"
+display_name = "Placa cerâmica"
+description = "A melhor proteção, e a mais cara."

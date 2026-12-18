@@ -6,11 +6,15 @@
 script = ExtResource("1_6eoku")
 target = "part:chifres"
 alleles = {
+"chifre_unico": 0.3,
+"chifres_carneiro": 0.4,
 "chifres_curtos": 0.5,
 "chifres_curvos": 0.4,
 "nenhum": 0.8
 }
 weights = {
+"chifre_unico": 0.2,
+"chifres_carneiro": 0.4,
 "nenhum": 12
 }
 id = &"g_chifres"

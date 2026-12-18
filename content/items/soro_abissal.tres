@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_8dui6"]
+
+[resource]
+script = ExtResource("1_8dui6")
+category = &"consumable"
+value = 35
+grants_mutation = &"branquias_abissais"
+id = &"soro_abissal"
+display_name = "Soro abissal"
+description = "Cheira a maresia."

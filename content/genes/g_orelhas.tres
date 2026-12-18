@@ -8,11 +8,13 @@ target = "part:orelhas"
 alleles = {
 "orelhas_elficas": 0.5,
 "orelhas_felinas": 0.3,
-"orelhas_humanas": 0.8
+"orelhas_humanas": 0.8,
+"orelhas_longas": 0.4
 }
 weights = {
 "orelhas_elficas": 2,
-"orelhas_humanas": 7
+"orelhas_humanas": 7,
+"orelhas_longas": 0.7
 }
 id = &"g_orelhas"
 display_name = "g_orelhas"

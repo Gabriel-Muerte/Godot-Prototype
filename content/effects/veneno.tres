@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_x28a0"]
+
+[resource]
+script = ExtResource("1_x28a0")
+school = &"destruicao"
+handler = &"damage"
+base_cost = 0.8
+min_magnitude = 5
+body_required_tags = Array[StringName]([&"venenoso"])
+id = &"veneno"
+display_name = "Veneno"
+description = "Dano barato em um só alvo."

@@ -8,3 +8,4 @@ script = ExtResource("2_rhvur")
 slot = &"pele"
 id = &"pele_lisa"
 display_name = "Pele lisa"
+description = "Sem vantagens nem restrições."

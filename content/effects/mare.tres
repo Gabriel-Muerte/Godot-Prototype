@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_b3a3s"]
+
+[resource]
+script = ExtResource("1_b3a3s")
+school = &"restauracao"
+handler = &"heal"
+base_cost = 0.7
+min_magnitude = 5
+max_magnitude = 60
+max_area = 8
+body_required_tags = Array[StringName]([&"aquatico"])
+id = &"mare"
+display_name = "Maré curativa"
+description = "Cura barata e em área."

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_a8cec"]
+
+[resource]
+script = ExtResource("1_a8cec")
+target = "part:maos"
+alleles = {
+"maos_comuns": 0.9,
+"maos_delicadas": 0.5,
+"maos_garras": 0.3
+}
+weights = {
+"maos_comuns": 8
+}
+id = &"g_maos"
+display_name = "g_maos"

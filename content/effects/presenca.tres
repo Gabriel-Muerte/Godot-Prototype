@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_1gqf1"]
+
+[resource]
+script = ExtResource("1_1gqf1")
+school = &"ilusao"
+handler = &"buff"
+param = &"charisma"
+base_cost = 0.7
+min_magnitude = 2
+max_magnitude = 20
+max_duration = 12
+body_required_tags = Array[StringName]([&"peludo"])
+id = &"presenca"
+display_name = "Presença calorosa"
+description = "Encanto pela metade do preço."

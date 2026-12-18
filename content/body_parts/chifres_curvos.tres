@@ -16,8 +16,10 @@ value = 1.0
 [resource]
 script = ExtResource("2_4geg6")
 slot = &"chifres"
+tags = Array[StringName]([&"chifrudo"])
 modifiers = Array[ExtResource("1_66icn")]([SubResource("Resource_6jc1u"), SubResource("Resource_5mwda")])
 visual_layer = &"chifres_curvos"
 z_order = 7
 id = &"chifres_curvos"
 display_name = "Chifres curvos"
+description = "Imponentes e um pouco intimidadores."

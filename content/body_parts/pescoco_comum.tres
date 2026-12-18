@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_031ob"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_l42c0"]
+
+[resource]
+script = ExtResource("2_l42c0")
+slot = &"pescoco"
+id = &"pescoco_comum"
+display_name = "Pescoço comum"
+description = "Nada de especial."

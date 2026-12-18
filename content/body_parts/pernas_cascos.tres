@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_v6i4m"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_8wm18"]
+
+[sub_resource type="Resource" id="Resource_x864y"]
+script = ExtResource("1_v6i4m")
+stat = &"speed"
+value = 2.0
+
+[sub_resource type="Resource" id="Resource_5nwwc"]
+script = ExtResource("1_v6i4m")
+stat = &"strength"
+value = 1.0
+
+[resource]
+script = ExtResource("2_8wm18")
+slot = &"pernas"
+tags = Array[StringName]([&"cascos"])
+modifiers = Array[ExtResource("1_v6i4m")]([SubResource("Resource_x864y"), SubResource("Resource_5nwwc")])
+visual_layer = &"pernas_cascos"
+id = &"pernas_cascos"
+display_name = "Pernas com cascos"
+description = "Firmes em qualquer terreno."

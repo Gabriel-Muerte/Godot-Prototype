@@ -11,3 +11,4 @@ visual_layer = &"asas_membrana"
 z_order = -2
 id = &"asas_membrana"
 display_name = "Asas membranosas"
+description = "Finas como couro."

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_cfig0"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_du56o"]
+
+[sub_resource type="Resource" id="Resource_4jsyl"]
+script = ExtResource("1_cfig0")
+stat = &"ammo"
+value = 20.0
+
+[sub_resource type="Resource" id="Resource_x1bxu"]
+script = ExtResource("1_cfig0")
+stat = &"range"
+op = 1
+value = -0.1
+
+[resource]
+script = ExtResource("2_du56o")
+slot = &"pente"
+required_tags = Array[StringName]([&"gun"])
+modifiers = Array[ExtResource("1_cfig0")]([SubResource("Resource_4jsyl"), SubResource("Resource_x1bxu")])
+material_cost = 18
+name_prefix = "de tambor"
+visual_layer = &"pente_tambor"
+id = &"pente_tambor"
+display_name = "Pente tambor"
+description = "Muita munição, arma desajeitada."

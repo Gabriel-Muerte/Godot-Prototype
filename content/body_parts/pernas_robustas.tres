@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_ss1md"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_wrhf7"]
+
+[sub_resource type="Resource" id="Resource_fi72e"]
+script = ExtResource("1_ss1md")
+stat = &"max_hp"
+value = 10.0
+
+[sub_resource type="Resource" id="Resource_bnckp"]
+script = ExtResource("1_ss1md")
+stat = &"speed"
+value = -1.0
+
+[resource]
+script = ExtResource("2_wrhf7")
+slot = &"pernas"
+modifiers = Array[ExtResource("1_ss1md")]([SubResource("Resource_fi72e"), SubResource("Resource_bnckp")])
+visual_layer = &"pernas"
+id = &"pernas_robustas"
+display_name = "Pernas robustas"
+description = "Aguentam o tranco, mas sem pressa."

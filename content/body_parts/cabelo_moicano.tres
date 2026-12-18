@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_sf18u"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_64168"]
+
+[resource]
+script = ExtResource("2_64168")
+slot = &"cabelo"
+visual_layer = &"cabelo_moicano"
+z_order = 5
+id = &"cabelo_moicano"
+display_name = "Moicano"
+description = "Apenas estilo."

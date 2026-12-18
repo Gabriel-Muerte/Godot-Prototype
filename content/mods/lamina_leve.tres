@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_elb1b"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_a6y1y"]
+
+[sub_resource type="Resource" id="Resource_cj402"]
+script = ExtResource("1_elb1b")
+stat = &"speed"
+value = 4.0
+
+[sub_resource type="Resource" id="Resource_0m710"]
+script = ExtResource("1_elb1b")
+stat = &"damage"
+op = 1
+value = -0.15
+
+[resource]
+script = ExtResource("2_a6y1y")
+slot = &"lamina"
+required_tags = Array[StringName]([&"blade"])
+modifiers = Array[ExtResource("1_elb1b")]([SubResource("Resource_cj402"), SubResource("Resource_0m710")])
+material_cost = 10
+name_prefix = "leve"
+visual_layer = &"lamina_leve"
+id = &"lamina_leve"
+display_name = "Lâmina leve"
+description = "Menos peso, mais cortes."

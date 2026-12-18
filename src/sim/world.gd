@@ -38,7 +38,8 @@ func day() -> int:
 	return int(hours / 24.0)
 
 func start(npc_count := 60) -> void:
-	for id in [&"faca", &"pistola", &"jaqueta", &"flor", &"soro_felino"]:
+	for id in [&"faca", &"pistola", &"jaqueta", &"flor", &"soro_felino", &"machado", &"arco",
+			&"rifle_precisao", &"capacete", &"botas", &"soro_reptil", &"soro_abissal"]:
 		player.inventory.append(ItemInstance.new(id))
 	for i in npc_count:
 		var npc := NpcGenerator.generate(db, rng)
@@ -89,7 +90,7 @@ func actor_by_id(id: int) -> Actor:
 	return player if id == Actor.PLAYER_ID else population.get_actor(id)
 
 func recruit(npc: Actor) -> String:
-	var error := social.can_recruit(npc, base.beds() - residents().size())
+	var error := social.can_recruit(npc, base.beds() - residents().size(), social.recruit_threshold(player))
 	if error != "":
 		return error
 	npc.resident = true
@@ -139,9 +140,24 @@ func _birth(p: Dictionary) -> void:
 	message.emit("Nasceu: %s!" % child.name)
 	child_born.emit(child)
 
+const TARGET_RADIUS := 30.0
+
+## Velocidade 10 percorre 20 unidades por hora.
+func travel_hours(pos: Vector2) -> float:
+	var speed := maxf(1.0, player.stat(&"speed", db))
+	return maxf(0.25, player_pos.distance_to(pos) / (2.0 * speed))
+
+## Toque exige estar ao lado; magia com componente "à distância" (e nenhum de toque) alcança mais longe.
+func spell_reach(spell: Dictionary) -> float:
+	var ranges: Array = spell.components.map(func(c: Dictionary) -> String: return c.range)
+	return TARGET_RADIUS if ranges.has("target") and not ranges.has("touch") else TALK_RADIUS
+
+func in_spell_reach(spell: Dictionary, npc: Actor) -> bool:
+	return population.positions[npc.id - 1].distance_to(player_pos) <= spell_reach(spell)
+
 ## Viaja até uma posição; o tempo passa conforme a distância.
 func travel(pos: Vector2) -> float:
-	var spent := maxf(0.25, player_pos.distance_to(pos) / 20.0)
+	var spent := travel_hours(pos)
 	player_pos = pos
 	advance(spent)
 	return spent
@@ -152,7 +168,7 @@ func can_reach(npc: Actor) -> bool:
 func cast(spell: Dictionary, target: Actor) -> String:
 	var harmful: bool = spell.components.any(func(c: Dictionary) -> bool:
 		var e := db.effect(StringName(c.effect))
-		return e != null and e.handler in [&"damage", &"mutate"])
+		return e != null and e.handler in EffectSystem.HARMFUL)
 	if harmful and target != player and not target.is_adult():
 		return "Você não pode fazer isso com uma criança."
 	var area_radius := 0
@@ -165,7 +181,9 @@ func cast(spell: Dictionary, target: Actor) -> String:
 
 func _on_effect_applied(caster: Actor, target: Actor, e: SpellEffectDef, magnitude: float) -> void:
 	message.emit("%s afeta %s (%d)." % [e.display_name, target.name, int(magnitude)])
-	if caster == player and target != player and (e.handler == &"damage" or e.handler == &"mutate"):
+	if e.handler == &"mutate":
+		_enforce_equipment(target)
+	if caster == player and target != player and EffectSystem.HARMFUL.has(e.handler):
 		social.harmed(target, day())
 
 func use_item(item: ItemInstance) -> String:
@@ -174,11 +192,26 @@ func use_item(item: ItemInstance) -> String:
 		var error := player.body.add_mutation(def.grants_mutation, db)
 		if error == "":
 			player.inventory.erase(item)
+			_enforce_equipment(player)
 		return error if error != "" else "Seu corpo se transforma: %s." % db.mutation(def.grants_mutation).display_name
-	if def.category in [&"weapon", &"armor"]:
+	if Actor.EQUIP_CATEGORIES.has(def.category):
+		var blocked := player.equip_block(item.def_id, db)
+		if blocked != "":
+			return blocked
 		player.equipped[String(def.category)] = item
 		return "Você equipa %s." % item.full_name(db)
 	return "Não dá para usar isso."
+
+## Uma mutação pode impedir equipamentos já vestidos; eles voltam para a mochila.
+func _enforce_equipment(actor: Actor) -> void:
+	for slot: String in actor.equipped.keys():
+		var item: ItemInstance = actor.equipped[slot]
+		var def := db.item(item.def_id)
+		var body_tags := actor.body.tags(db)
+		if def.body_forbidden_tags.any(func(t: StringName) -> bool: return body_tags.has(t)) or actor.missing_tag(def.body_required_tags, db) != &"":
+			actor.equipped.erase(slot)
+			if actor == player:
+				message.emit("Seu corpo mudou: %s foi desequipado." % item.full_name(db))
 
 func mod_item(item: ItemInstance, mod_id: StringName) -> String:
 	var m := db.mod(mod_id)

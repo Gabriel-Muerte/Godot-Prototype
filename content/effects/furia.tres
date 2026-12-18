@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_614ph"]
+
+[resource]
+script = ExtResource("1_614ph")
+school = &"alteracao"
+handler = &"buff"
+param = &"strength"
+base_cost = 0.7
+min_magnitude = 2
+max_magnitude = 25
+max_duration = 8
+body_required_tags = Array[StringName]([&"chifrudo"])
+id = &"furia"
+display_name = "Fúria"
+description = "Força bruta por algumas horas."

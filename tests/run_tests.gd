@@ -11,13 +11,15 @@ func check(cond: bool, label: String) -> void:
 
 func _init() -> void:
 	var db := ContentDB.create_default()
-	check(db.all(&"BodyPartDef").size() > 15 and db.all(&"GeneDef").size() == 14, "conteúdo carregado")
+	check(db.all(&"BodyPartDef").size() > 15 and db.all(&"GeneDef").size() == 16, "conteúdo carregado")
 	_references(db)
 	_body_and_genes(db)
 	_items(db)
 	_spells(db)
 	_world(db)
 	_playthrough(db)
+	_new_rules(db)
+	_menus(db)
 	print("%d verificações, %d falhas" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -163,3 +165,152 @@ func _playthrough(db: ContentDB) -> void:
 	check(not c.creating and c.world.player.name == "Ana" and c.world.player.age < 28, "partida pelo parser")
 	check(c.ai_request.has("text"), "pedido de IA")
 	DirAccess.remove_absolute(c.save_path)
+
+## Partes liberam e bloqueiam de verdade; todo conteúdo tem explicação.
+func _new_rules(db: ContentDB) -> void:
+	for type: StringName in [&"BodyPartDef", &"MutationDef", &"ItemDef", &"ModDef", &"SpellEffectDef"]:
+		for d: GameDef in db.all(type):
+			check(d.description != "", "sem descrição: " + d.id)
+	for g: GeneDef in db.all(&"GeneDef"):
+		if g.target.begins_with("part:"):
+			for p: BodyPartDef in db.all(&"BodyPartDef"):
+				if p.slot == g.target.get_slice(":", 1):
+					check(g.alleles.has(String(p.id)), "peça sem gene: " + p.id)
+	var w := World.new(db, 21)
+	var p := w.player
+	var editor := BodyEditor.new(p, db)
+	p.body.mutations.clear()
+	p.body.parts.erase(&"asas")
+	check(p.equip_block(&"jaqueta", db) == "", "jaqueta sem asas")
+	editor.set_part(&"asas", &"asas_inseto")
+	check(p.equip_block(&"jaqueta", db) != "", "asas bloqueiam jaqueta")
+	var b := SpellBuilder.new(db)
+	b.caster = p
+	check(b.add(&"rajada", 10) == "", "asas liberam rajada")
+	p.body.parts.erase(&"asas")
+	check(b.add(&"rajada", 10) != "", "sem asas não há rajada")
+	editor.set_part(&"torso", &"torso_comum")
+	editor.set_part(&"pernas", &"pernas_humanas")
+	editor.set_part(&"maos", &"maos_comuns")
+	editor.set_part(&"cauda", &"nenhum")
+	editor.set_part(&"chifres", &"nenhum")
+	check(p.equip_block(&"machado", db) != "", "machado exige força")
+	editor.set_part(&"maos", &"maos_garras")
+	check(p.equip_block(&"machado", db) == "", "garras dão força")
+	# Mutação posterior desequipa o que deixou de servir
+	w.start(10)
+	var boots := ItemInstance.new(&"botas")
+	p.inventory.append(boots)
+	w.use_item(boots)
+	check(p.equipped.has("boots"), "botas equipadas")
+	p.body.parts.erase(&"pernas")
+	var serum := ItemInstance.new(&"soro_felino")
+	p.body.parts[&"pernas"] = &"pernas_cascos"
+	p.inventory.append(serum)
+	w.use_item(serum)
+	check(not p.equipped.has("boots"), "desequipa ao mutar")
+	var target: Actor = w.population.actors[0]
+	p.damage = 40.0
+	p.mana_spent = 0.0
+	var drain := {"name": "d", "components": [{"effect": "dreno", "magnitude": 20, "duration": 1, "area": 0, "range": "target"}]}
+	target.effects.clear()
+	var before := target.damage
+	w.cast(drain, target)
+	check(p.damage == 40.0 - (target.damage - before) and p.damage < 40.0, "dreno cura")
+	var regen := {"name": "r", "components": [{"effect": "regeneracao", "magnitude": 5, "duration": 2, "area": 0, "range": "self"}]}
+	p.damage = 50.0
+	w.cast(regen, p)
+	w.effects.tick(p, 1.0)
+	check(p.damage == 45.0, "regeneração cura por hora")
+	var far := p.stat(&"speed", db)
+	p.effects.append({"id": "ligeireza", "stat": "speed", "magnitude": 10, "hours": 5.0})
+	check(w.travel_hours(Vector2.ZERO) < w.player_pos.distance_to(Vector2.ZERO) / (2.0 * far), "velocidade encurta viagem")
+
+## Todo botão ativo de todo menu precisa ser um comando que funciona.
+func _menus(db: ContentDB) -> void:
+	var c := Commands.new(db, 9)
+	c.save_path = "user://test_menu_save.json"
+	_click_all(c, "criação")
+	for slot in BodyEditor.new(c.world.player, db).all_slots():
+		c.execute("menu slot " + slot)
+		_click_all(c, "slot " + slot)
+	c.execute("menu mutacoes")
+	_click_all(c, "mutações")
+	c.execute("voltar")
+	c.execute("confirmar")
+	check(Menus.build(c).title == "Menu da base", "começa no menu da base")
+	for page in ["pessoas", "npc 1", "inventario", "magias", "construir", "moradores", "personagem", "viajar", "esperar"]:
+		c.execute("menu " + page)
+		_click_all(c, page)
+	for i in c.world.player.inventory.size():
+		c.execute("menu item %d" % (i + 1))
+		_click_all(c, "item")
+	for b: BuildingDef in db.all(&"BuildingDef"):
+		c.execute("menu construir " + b.id)
+		_click_all(c, "construir " + b.id)
+	c.execute("magia nova")
+	check(Menus.build(c).title == "Criação de magia", "menu de magia abre")
+	c.execute("olhar")
+	c.execute("menu inventario")
+	check(Menus.build(c).title == "Criação de magia", "menu de magia fica até concluir")
+	c.execute("magia efeito fogo")
+	c.execute("magia ajustar magnitude 10")
+	_click_all(c, "criação de magia", ["magia cancelar", "magia salvar"])
+	c.execute("magia efeito fogo")
+	c.execute("magia incluir")
+	c.execute("magia nome Teste")
+	c.execute("magia salvar")
+	check(c.builder == null and c.world.player.spells.size() >= 1, "magia salva pelo menu")
+	c.execute("menu lancar 1")
+	_click_all(c, "lançar")
+	c.execute("magia nova X")
+	c.execute("magia cancelar")
+	check(c.builder == null and Menus.build(c).title == "Magias", "cancelar volta")
+	c.execute("salvar")
+	check(not c.has_unsaved_changes(), "salvo não acusa mudança")
+	c.execute("esperar 1")
+	check(c.has_unsaved_changes(), "mudança detectada")
+	c.execute("carregar")
+	check(not c.has_unsaved_changes(), "carregado não acusa mudança")
+	DirAccess.remove_absolute(c.save_path)
+
+const BAD := ["desconhecid", "Uso:", "inválid", "Opção", "Faltam", "insuficiente", "Sobrepõe", "Fora da", "exige", "Exige",
+	"está longe", "fora do alcance", "Escolha um"]
+
+## Executa cada botão ativo numa cópia do estado, para um não interferir no outro.
+func _click_all(c: Commands, label: String, skip: Array = []) -> void:
+	var menu := Menus.build(c)
+	var options: Array = menu.nav.duplicate()
+	for s: Dictionary in menu.sections:
+		options.append_array(s.options)
+	if menu.has("grid"):
+		options.append_array(menu.grid.cells)
+	var active := options.filter(func(o: Dictionary) -> bool: return o.reason == "" and not skip.has(o.cmd))
+	check(not active.is_empty(), "menu sem ações: " + label)
+	for o: Dictionary in active:
+		if o.cmd in ["carregar", "confirmar"]:
+			continue
+		var copy := _clone(c)
+		var out := copy.execute(o.cmd)
+		var bad: bool = BAD.any(func(t: String) -> bool: return t in out) and not o.cmd.begins_with("ver ") and not o.cmd.begins_with("conversar")
+		check(not bad, "%s: botão '%s' falhou: %s" % [label, o.cmd, out])
+		Menus.build(copy)
+
+func _clone(c: Commands) -> Commands:
+	var copy := Commands.new(c.db, 1)
+	copy.save_path = c.save_path
+	copy.world = SaveSystem.from_dict(JSON.parse_string(JSON.stringify(SaveSystem.to_dict(c.world))), c.db)
+	copy.world.message.connect(copy._on_message)
+	for key in ["creating", "page", "arg", "focus_npc", "focus_spell", "focus_building", "build_rotated"]:
+		copy.set(key, c.get(key))
+	copy.draft = c.draft.duplicate()
+	if c.focus_item:
+		var i := c.world.player.inventory.find(c.focus_item)
+		if i >= 0:
+			copy.focus_item = copy.world.player.inventory[i]
+	if c.builder:
+		copy.builder = SpellBuilder.new(c.db)
+		copy.builder.caster = copy.world.player
+		copy.builder.spell_name = c.builder.spell_name
+		copy.builder.components = c.builder.components.duplicate(true)
+	return copy

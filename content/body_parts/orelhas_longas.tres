@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_mj48k"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_xh3xj"]
+
+[sub_resource type="Resource" id="Resource_72guv"]
+script = ExtResource("1_mj48k")
+stat = &"charisma"
+value = 1.0
+
+[resource]
+script = ExtResource("2_xh3xj")
+slot = &"orelhas"
+modifiers = Array[ExtResource("1_mj48k")]([SubResource("Resource_72guv")])
+visual_layer = &"orelhas_longas"
+z_order = 6
+id = &"orelhas_longas"
+display_name = "Orelhas caídas"
+description = "Dão um ar gentil."

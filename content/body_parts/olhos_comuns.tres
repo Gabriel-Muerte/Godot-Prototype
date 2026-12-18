@@ -10,3 +10,4 @@ visual_layer = &"olhos"
 z_order = 3
 id = &"olhos_comuns"
 display_name = "Olhos comuns"
+description = "Sem vantagens nem restrições."

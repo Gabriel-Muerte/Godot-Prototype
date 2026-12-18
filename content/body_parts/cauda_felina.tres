@@ -16,3 +16,4 @@ visual_layer = &"cauda_felina"
 z_order = -1
 id = &"cauda_felina"
 display_name = "Cauda felina"
+description = "Ajuda no equilíbrio."

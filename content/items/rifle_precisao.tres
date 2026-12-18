@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_1gbby"]
+
+[resource]
+script = ExtResource("1_1gbby")
+category = &"weapon"
+tags = Array[StringName]([&"gun", &"rifle"])
+base_stats = {
+"ammo": 3,
+"damage": 35,
+"noise": 15,
+"range": 90
+}
+mod_slots = Array[StringName]([&"cano", &"boca", &"mira", &"pente", &"coronha"])
+value = 130
+visual_layer = &"rifle_precisao"
+body_required_tags = Array[StringName]([&"visao_agucada"])
+body_forbidden_tags = Array[StringName]([&"garras"])
+id = &"rifle_precisao"
+display_name = "Rifle de precisão"
+description = "Só rende nas mãos de quem enxerga muito bem."

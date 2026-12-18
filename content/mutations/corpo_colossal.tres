@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_8wtwe"]
+[ext_resource type="Script" path="res://src/defs/mutation_def.gd" id="2_8vkc5"]
+
+[sub_resource type="Resource" id="Resource_8685i"]
+script = ExtResource("1_8wtwe")
+stat = &"max_hp"
+value = 30.0
+
+[sub_resource type="Resource" id="Resource_qh6fp"]
+script = ExtResource("1_8wtwe")
+stat = &"strength"
+value = 4.0
+
+[sub_resource type="Resource" id="Resource_0c1cj"]
+script = ExtResource("1_8wtwe")
+stat = &"speed"
+value = -2.0
+
+[resource]
+script = ExtResource("2_8vkc5")
+part_overrides = {
+&"pernas": &"pernas_robustas",
+&"torso": &"torso_robusto"
+}
+modifiers = Array[ExtResource("1_8wtwe")]([SubResource("Resource_8685i"), SubResource("Resource_qh6fp"), SubResource("Resource_0c1cj")])
+heritable = true
+inherit_chance = 0.25
+id = &"corpo_colossal"
+display_name = "Corpo colossal"
+description = "Grande em todos os sentidos."

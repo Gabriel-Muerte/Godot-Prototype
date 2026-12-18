@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_vkf1h"]
+
+[resource]
+script = ExtResource("1_vkf1h")
+school = &"destruicao"
+handler = &"drain"
+base_cost = 2.0
+min_magnitude = 5
+max_magnitude = 40
+body_required_tags = Array[StringName]([&"arcano"])
+id = &"dreno"
+display_name = "Dreno vital"
+description = "Fere o alvo e devolve a vida a você."

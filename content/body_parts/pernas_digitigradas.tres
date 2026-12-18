@@ -11,7 +11,9 @@ value = 3.0
 [resource]
 script = ExtResource("2_g5e10")
 slot = &"pernas"
+tags = Array[StringName]([&"patas"])
 modifiers = Array[ExtResource("1_u7q5r")]([SubResource("Resource_ajg55")])
 visual_layer = &"pernas_digi"
 id = &"pernas_digitigradas"
 display_name = "Pernas digitígradas"
+description = "Apoiadas na ponta das patas; botas não servem."

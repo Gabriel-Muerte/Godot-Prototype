@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_lljtd"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_o4lyx"]
+
+[sub_resource type="Resource" id="Resource_kynt3"]
+script = ExtResource("1_lljtd")
+stat = &"max_hp"
+value = 8.0
+
+[sub_resource type="Resource" id="Resource_4ujke"]
+script = ExtResource("1_lljtd")
+stat = &"armor"
+value = 1.0
+
+[resource]
+script = ExtResource("2_o4lyx")
+slot = &"pele"
+tags = Array[StringName]([&"peludo"])
+modifiers = Array[ExtResource("1_lljtd")]([SubResource("Resource_kynt3"), SubResource("Resource_4ujke")])
+visual_layer = &"pelagem"
+z_order = 2
+id = &"pele_pelagem"
+display_name = "Pelagem densa"
+description = "Quente e macia."

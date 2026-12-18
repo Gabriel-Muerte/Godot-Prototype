@@ -12,6 +12,12 @@ func _init(content: ContentDB) -> void:
 	register(&"heal", _heal)
 	register(&"buff", _buff)
 	register(&"mutate", _mutate)
+	register(&"debuff", _debuff)
+	register(&"drain", _drain)
+	register(&"regen", _regen)
+
+## Efeitos que ferem ou alteram o alvo (proibidos em crianças, geram mágoa).
+const HARMFUL: Array[StringName] = [&"damage", &"mutate", &"debuff", &"drain"]
 
 func register(handler: StringName, callable: Callable) -> void:
 	_handlers[handler] = callable
@@ -30,7 +36,11 @@ func cast(caster: Actor, spell: Dictionary, target: Actor, area_targets: Array =
 		if int(c.area) > 0 and c.range != "self":
 			victims.append_array(area_targets)
 		for v: Actor in victims:
+			var before := v.damage
 			_handlers[e.handler].call(v, e, c)
+			# Dreno devolve vida ao conjurador
+			if e.handler == &"drain" and v != caster:
+				caster.damage = maxf(0.0, caster.damage - (v.damage - before))
 			effect_applied.emit(caster, v, e, float(c.magnitude))
 	return ""
 
@@ -46,11 +56,27 @@ func _buff(target: Actor, e: SpellEffectDef, c: Dictionary) -> void:
 	target.effects = target.effects.filter(func(x: Dictionary) -> bool: return x.id != String(e.id))
 	target.effects.append({"id": String(e.id), "stat": String(e.param), "magnitude": c.magnitude, "hours": float(c.duration)})
 
+func _drain(target: Actor, e: SpellEffectDef, c: Dictionary) -> void:
+	_damage(target, e, c)
+
+func _debuff(target: Actor, e: SpellEffectDef, c: Dictionary) -> void:
+	var weakened := c.duplicate()
+	weakened.magnitude = -float(c.magnitude)
+	_buff(target, e, weakened)
+
+## Cura `magnitude` de vida por hora enquanto durar.
+func _regen(target: Actor, e: SpellEffectDef, c: Dictionary) -> void:
+	target.effects = target.effects.filter(func(x: Dictionary) -> bool: return x.id != String(e.id))
+	target.effects.append({"id": String(e.id), "regen": c.magnitude, "hours": float(c.duration)})
+
 func _mutate(target: Actor, e: SpellEffectDef, _c: Dictionary) -> void:
 	target.body.add_mutation(e.param, db)
 
 func tick(actor: Actor, hours: float) -> void:
 	for i in range(actor.effects.size() - 1, -1, -1):
+		if actor.effects[i].has("regen"):
+			var active := minf(hours, float(actor.effects[i].hours))
+			actor.damage = maxf(0.0, actor.damage - float(actor.effects[i].regen) * active)
 		actor.effects[i].hours = float(actor.effects[i].hours) - hours
 		if actor.effects[i].hours <= 0.0:
 			var id: String = actor.effects[i].id

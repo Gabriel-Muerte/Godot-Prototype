@@ -10,3 +10,4 @@ visual_layer = &"orelhas_felinas"
 z_order = 6
 id = &"orelhas_felinas"
 display_name = "Orelhas felinas"
+description = "Apenas estilo."

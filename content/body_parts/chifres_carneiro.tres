@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_75e50"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_3m8g8"]
+
+[sub_resource type="Resource" id="Resource_a84wx"]
+script = ExtResource("1_75e50")
+stat = &"armor"
+value = 1.0
+
+[sub_resource type="Resource" id="Resource_fwo8o"]
+script = ExtResource("1_75e50")
+stat = &"strength"
+value = 1.0
+
+[resource]
+script = ExtResource("2_3m8g8")
+slot = &"chifres"
+tags = Array[StringName]([&"chifrudo"])
+modifiers = Array[ExtResource("1_75e50")]([SubResource("Resource_a84wx"), SubResource("Resource_fwo8o")])
+visual_layer = &"chifres_carneiro"
+z_order = 7
+id = &"chifres_carneiro"
+display_name = "Chifres de carneiro"
+description = "Espirais grossas que protegem as têmporas."

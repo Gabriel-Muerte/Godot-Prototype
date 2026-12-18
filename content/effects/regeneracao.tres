@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_6j2yj"]
+
+[resource]
+script = ExtResource("1_6j2yj")
+school = &"restauracao"
+handler = &"regen"
+base_cost = 1.1
+max_magnitude = 15
+max_duration = 8
+id = &"regeneracao"
+display_name = "Regeneração"
+description = "Cura a cada hora enquanto durar."

@@ -13,3 +13,4 @@ conflicts_with = Array[StringName]([&"tracos_felinos"])
 heritable = true
 id = &"sangue_reptil"
 display_name = "Sangue reptiliano"
+description = "Escamas e cauda de réptil."

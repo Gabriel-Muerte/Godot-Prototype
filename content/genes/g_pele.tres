@@ -6,11 +6,15 @@
 script = ExtResource("1_2keeb")
 target = "part:pele"
 alleles = {
+"pele_casca": 0.3,
 "pele_escamas": 0.3,
-"pele_lisa": 0.9
+"pele_lisa": 0.9,
+"pele_pelagem": 0.4
 }
 weights = {
-"pele_lisa": 9
+"pele_casca": 0.2,
+"pele_lisa": 9,
+"pele_pelagem": 0.6
 }
 id = &"g_pele"
 display_name = "g_pele"

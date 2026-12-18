@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_yiu8y"]
+
+[resource]
+script = ExtResource("1_yiu8y")
+category = &"weapon"
+tags = Array[StringName]([&"blade", &"melee"])
+base_stats = {
+"damage": 16,
+"speed": 7
+}
+mod_slots = Array[StringName]([&"lamina", &"cabo"])
+value = 30
+visual_layer = &"machado"
+min_strength = 12
+id = &"machado"
+display_name = "Machado"
+description = "Pesado: pede braços fortes."

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_s4lmr"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_rk8xt"]
+
+[sub_resource type="Resource" id="Resource_epk1d"]
+script = ExtResource("1_s4lmr")
+stat = &"charisma"
+value = -1.0
+
+[resource]
+script = ExtResource("2_rk8xt")
+slot = &"pescoco"
+tags = Array[StringName]([&"aquatico"])
+modifiers = Array[ExtResource("1_s4lmr")]([SubResource("Resource_epk1d")])
+visual_layer = &"branquias"
+z_order = 4
+id = &"branquias"
+display_name = "Brânquias"
+description = "Fendas que respiram sob a água."

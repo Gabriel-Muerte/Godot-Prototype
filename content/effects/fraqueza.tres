@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_5rqjf"]
+
+[resource]
+script = ExtResource("1_5rqjf")
+school = &"ilusao"
+handler = &"debuff"
+param = &"strength"
+base_cost = 0.9
+max_magnitude = 15
+max_duration = 12
+max_area = 4
+id = &"fraqueza"
+display_name = "Fraqueza"
+description = "Reduz a Força do alvo por algumas horas."

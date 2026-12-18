@@ -16,3 +16,4 @@ part_overrides = {
 modifiers = Array[ExtResource("1_2gatf")]([SubResource("Resource_nl3tr")])
 id = &"asas_arcanas"
 display_name = "Asas arcanas"
+description = "Asas conjuradas pela magia."

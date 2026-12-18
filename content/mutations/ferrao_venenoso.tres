@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_egn51"]
+[ext_resource type="Script" path="res://src/defs/mutation_def.gd" id="2_mfxw6"]
+
+[sub_resource type="Resource" id="Resource_dqcsc"]
+script = ExtResource("1_egn51")
+stat = &"charisma"
+value = -1.0
+
+[resource]
+script = ExtResource("2_mfxw6")
+part_overrides = {
+&"cauda": &"cauda_escorpiao"
+}
+conflicts_with = Array[StringName]([&"tracos_felinos", &"sangue_reptil"])
+modifiers = Array[ExtResource("1_egn51")]([SubResource("Resource_dqcsc")])
+heritable = true
+inherit_chance = 0.3
+id = &"ferrao_venenoso"
+display_name = "Ferrão venenoso"
+description = "Nasce um ferrão."

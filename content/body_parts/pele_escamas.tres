@@ -17,3 +17,4 @@ visual_layer = &"escamas"
 z_order = 2
 id = &"pele_escamas"
 display_name = "Escamas"
+description = "Placas naturais de proteção."

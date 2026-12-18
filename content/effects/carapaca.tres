@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_m5sly"]
+
+[resource]
+script = ExtResource("1_m5sly")
+school = &"alteracao"
+handler = &"buff"
+param = &"armor"
+min_magnitude = 5
+max_magnitude = 30
+max_duration = 24
+body_required_tags = Array[StringName]([&"escamoso"])
+id = &"carapaca"
+display_name = "Carapaça"
+description = "Armadura mais barata que o Escudo."

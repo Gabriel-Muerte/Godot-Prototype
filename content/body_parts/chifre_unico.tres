@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_5pxx6"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_6g7i0"]
+
+[sub_resource type="Resource" id="Resource_4phhq"]
+script = ExtResource("1_5pxx6")
+stat = &"max_mana"
+value = 15.0
+
+[resource]
+script = ExtResource("2_6g7i0")
+slot = &"chifres"
+tags = Array[StringName]([&"chifrudo"])
+modifiers = Array[ExtResource("1_5pxx6")]([SubResource("Resource_4phhq")])
+visual_layer = &"chifre_unico"
+z_order = 7
+id = &"chifre_unico"
+display_name = "Chifre único"
+description = "Canaliza energia pela testa."

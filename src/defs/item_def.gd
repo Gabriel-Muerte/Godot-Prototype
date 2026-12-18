@@ -1,5 +1,5 @@
 class_name ItemDef extends GameDef
-## "weapon", "armor", "consumable", "gift"
+## "weapon", "armor", "head", "boots", "consumable", "gift"
 @export var category: StringName
 @export var tags: Array[StringName] = []
 @export var base_stats: Dictionary = {}
@@ -8,3 +8,7 @@ class_name ItemDef extends GameDef
 ## Consumíveis mutagênicos (transformação externa, estilo CoC).
 @export var grants_mutation: StringName
 @export var visual_layer: StringName
+## Requisitos do CORPO de quem equipa (tags de peças e mutações).
+@export var body_required_tags: Array[StringName] = []
+@export var body_forbidden_tags: Array[StringName] = []
+@export var min_strength: int = 0

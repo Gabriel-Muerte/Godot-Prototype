@@ -16,3 +16,4 @@ visual_layer = &"orelhas_elficas"
 z_order = 4
 id = &"orelhas_elficas"
 display_name = "Orelhas pontudas"
+description = "Atentas ao sussurro da magia."

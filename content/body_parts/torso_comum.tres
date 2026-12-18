@@ -10,3 +10,4 @@ visual_layer = &"torso"
 z_order = 1
 id = &"torso_comum"
 display_name = "Torso comum"
+description = "Equilibrado."

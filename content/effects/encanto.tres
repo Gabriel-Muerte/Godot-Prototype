@@ -12,3 +12,4 @@ max_magnitude = 20
 max_duration = 12
 id = &"encanto"
 display_name = "Encanto"
+description = "Aumenta o Carisma por algumas horas."

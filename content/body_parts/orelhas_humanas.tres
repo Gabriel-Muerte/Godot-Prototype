@@ -10,3 +10,4 @@ visual_layer = &"orelhas"
 z_order = 4
 id = &"orelhas_humanas"
 display_name = "Orelhas arredondadas"
+description = "Sem vantagens nem restrições."

@@ -17,3 +17,4 @@ value = 80
 visual_layer = &"rifle"
 id = &"rifle"
 display_name = "Rifle"
+description = "Longo alcance e muito barulho."

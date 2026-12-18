@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_hxiij"]
+
+[resource]
+script = ExtResource("1_hxiij")
+school = &"destruicao"
+handler = &"damage"
+base_cost = 0.9
+min_magnitude = 5
+max_magnitude = 45
+max_area = 8
+body_required_tags = Array[StringName]([&"alado"])
+id = &"rajada"
+display_name = "Rajada de asas"
+description = "Vento cortante, ótimo em área."

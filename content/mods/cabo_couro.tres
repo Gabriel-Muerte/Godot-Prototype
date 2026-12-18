@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_jjfc2"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_mkex4"]
+
+[sub_resource type="Resource" id="Resource_por0o"]
+script = ExtResource("1_jjfc2")
+stat = &"speed"
+value = 2.0
+
+[resource]
+script = ExtResource("2_mkex4")
+slot = &"cabo"
+required_tags = Array[StringName]([&"melee"])
+modifiers = Array[ExtResource("1_jjfc2")]([SubResource("Resource_por0o")])
+name_prefix = "revestida"
+visual_layer = &"cabo_couro"
+id = &"cabo_couro"
+display_name = "Cabo revestido de couro"
+description = "Pegada mais firme."

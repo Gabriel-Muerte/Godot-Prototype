@@ -12,5 +12,7 @@ base_stats = {
 mod_slots = Array[StringName]([&"forro", &"placa"])
 value = 25
 visual_layer = &"jaqueta"
+body_forbidden_tags = Array[StringName]([&"alado"])
 id = &"jaqueta"
 display_name = "Jaqueta de couro"
+description = "Proteção leve. Não passa por asas."

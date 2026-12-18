@@ -5,7 +5,23 @@ var world: World
 var creating := true
 var builder: SpellBuilder
 var ai := AIService.new()
-var save_path := "user://save.json"
+const DEFAULT_SAVE := "user://saves/save.json"
+## Local usado por versões anteriores.
+const LEGACY_SAVE := "user://save.json"
+var save_path := DEFAULT_SAVE
+## Menu aberto (ver Menus). A interface só lê; os comandos escrevem.
+var page := ""
+var arg := ""
+var focus_npc := 0
+var focus_item: ItemInstance
+var focus_spell := -1
+var focus_building: StringName
+var build_rotated := false
+## Efeito sendo ajustado na criação de magia.
+var draft: Dictionary = {}
+## Pedido para a interface: "pasta:<nome>" ou "pausa"
+var ui_request := ""
+var _saved_state := ""
 ## Pedido assíncrono de IA para a cena resolver: {npc, text}
 var ai_request: Dictionary = {}
 var _messages: PackedStringArray = []
@@ -14,6 +30,7 @@ const HELP_CREATE := """CRIAÇÃO DE PERSONAGEM
   nome <texto> | idade <18-90> | ver | aleatorio
   slots | opcoes <slot> | parte <slot> <id|nenhum>
   cor <skin|hair|eyes> <cor> | medida <height|build> <valor>
+  (os mesmos comandos estão nos botões ao lado)
   mutacoes | mutacao <id>   (liga/desliga)
   confirmar | carregar"""
 
@@ -21,10 +38,17 @@ const HELP_GAME := """MUNDO    olhar | npcs | ver <npc> | ir <npc|base> | espera
 SOCIAL   conversar <npc> | falar <npc> <texto> | presentear <npc> <item#>
          recrutar <npc> | namorar <npc> | filho <npc> | moradores
 ITENS    inv | usar <item#> | mods | modificar <item#> <mod>
-MAGIA    efeitos | magia nova <nome> | magia add <efeito> <mag> [dur] [area] [self|touch|target]
-         magia salvar | magias | lancar <magia#> [npc]
+MAGIA    efeitos | magias | lancar <magia#> [npc]
+         magia nova [nome] | magia nome <nome> | magia add <efeito> <mag> [dur] [area] [self|touch|target]
+         magia salvar | magia cancelar
 BASE     predios | base | construir <id> <x> <y> [girar] | demolir <x> <y>
+MENU     voltar | pausa (ou Esc) | pasta <saves|mods|logs|dados>
 SISTEMA  salvar | carregar | ia <off|player2|local|http> [url] [modelo] | ajuda"""
+
+const INTRO := """Bem-vindo à sua base.
+Você começa com um terreno vazio, alguns itens e 100 materiais. Há pessoas por perto.
+Objetivo livre: construa sua base, conheça gente, ganhe confiança, recrute moradores e forme família.
+Use o menu à direita: ele sempre mostra o que você pode fazer agora. Também dá para digitar comandos ('ajuda')."""
 
 func _init(content: ContentDB, seed_value := 1) -> void:
 	db = content
@@ -46,6 +70,12 @@ func execute(line: String) -> String:
 	var out := ""
 	if cmd == "carregar":
 		out = _load()
+	elif cmd in ["menu", "voltar"]:
+		out = _navigate(cmd, args)
+	elif cmd == "pausa":
+		ui_request = "pausa"
+	elif cmd == "pasta":
+		ui_request = "pasta:" + _arg(args, 0, "dados")
 	elif creating:
 		out = _create(cmd, args)
 	else:
@@ -55,13 +85,64 @@ func execute(line: String) -> String:
 		_messages.clear()
 	return out
 
+func at_base() -> bool:
+	return world.player_pos.distance_to(World.BASE_POS) <= World.TALK_RADIUS
+
+func _existing_save() -> String:
+	if FileAccess.file_exists(save_path):
+		return save_path
+	return LEGACY_SAVE if save_path == DEFAULT_SAVE and FileAccess.file_exists(LEGACY_SAVE) else ""
+
+func has_save() -> bool:
+	return _existing_save() != ""
+
+func _state() -> String:
+	return JSON.stringify(SaveSystem.to_dict(world))
+
+func has_unsaved_changes() -> bool:
+	return creating or builder != null or _state() != _saved_state
+
+func _reset_menus() -> void:
+	page = ""
+	arg = ""
+	focus_npc = 0
+	focus_item = null
+	focus_spell = -1
+	focus_building = &""
+	draft = {}
+	builder = null
+
+func _navigate(cmd: String, args: PackedStringArray) -> String:
+	if builder:
+		return "Termine a magia antes: 'magia salvar' ou 'magia cancelar'."
+	if cmd == "voltar":
+		match page:
+			"item": page = "inventario"
+			"lancar": page = "magias"
+			_: page = ""
+		return ""
+	var target := _arg(args, 0)
+	var value := _arg(args, 1)
+	if target == "girar":
+		build_rotated = not build_rotated
+		return ""
+	page = target
+	arg = value
+	match target:
+		"npc": focus_npc = value.to_int()
+		"item": focus_item = _item(value)
+		"lancar": focus_spell = value.to_int() - 1
+		"construir": focus_building = StringName(value)
+	return ""
+
 func _load() -> String:
-	var w := SaveSystem.load_world(db, save_path)
+	var w := SaveSystem.load_world(db, _existing_save())
 	if w == null:
 		return "Nenhum save válido."
 	_attach(w)
 	creating = false
-	builder = null
+	_reset_menus()
+	_saved_state = _state()
 	return "Jogo carregado (dia %d)." % world.day()
 
 func _arg(args: PackedStringArray, i: int, fallback := "") -> String:
@@ -92,17 +173,30 @@ func _create(cmd: String, args: PackedStringArray) -> String:
 			world.player.body = Genetics.express(Genetics.random_genome(db, world.rng), db, world.rng)
 			return world.player.body.describe(db)
 		"slots": return ", ".join(editor.all_slots())
-		"opcoes": return ", ".join(editor.options(StringName(first))) + (", nenhum" if editor.is_optional(StringName(first)) else "")
+		"opcoes":
+			var lines: PackedStringArray = []
+			for id in editor.options(StringName(first)):
+				lines.append("%s - %s" % [id, Describe.part(db, db.part(id)).replace("\n", " | ")])
+			if editor.is_optional(StringName(first)):
+				lines.append("nenhum")
+			return "\n".join(lines) if lines else "Slot desconhecido (veja 'slots')."
 		"parte": return _ok(editor.set_part(StringName(first), StringName(_arg(args, 1))), "Feito.")
 		"cor": return _ok(editor.set_color(first, _arg(args, 1)), "Feito.")
 		"medida": return _ok(editor.set_value(first, _arg(args, 1).to_float()), "Feito.")
-		"mutacoes": return _list(&"MutationDef", func(m: MutationDef) -> bool: return m.selectable_at_creation)
+		"mutacoes":
+			var lines: PackedStringArray = []
+			for m: MutationDef in db.all(&"MutationDef"):
+				if m.selectable_at_creation:
+					lines.append("%s - %s: %s" % [m.id, m.display_name, Describe.mutation(db, m).replace("\n", " | ")])
+			page = "mutacoes"
+			return "\n".join(lines)
 		"mutacao": return _ok(editor.toggle_mutation(StringName(first)), "Feito.")
 		"confirmar":
 			editor.commit()
 			world.start()
 			creating = false
-			return "Você chega à sua base vazia.\n" + HELP_GAME
+			_reset_menus()
+			return INTRO
 	return "Comando de criação desconhecido. Digite 'ajuda'."
 
 func _list(type: StringName, filter := Callable()) -> String:
@@ -129,9 +223,34 @@ func _summary(npc: Actor) -> String:
 	return "  #%d %s (%s, %d anos) disposição %d%s" % [npc.id, npc.name, arch.display_name if arch else "nascido na base",
 		int(npc.age), npc.relationship.disposition, " [morador]" if npc.resident else ""]
 
+const PAGE_OF := {
+	"olhar": "pessoas", "npcs": "pessoas", "moradores": "moradores", "inv": "inventario",
+	"efeitos": "magias", "magias": "magias", "predios": "construir", "base": "construir",
+	"construir": "construir", "demolir": "construir", "status": "personagem", "corpo": "personagem",
+}
+
+## Comandos digitados também abrem o menu correspondente.
+func _follow(cmd: String, args: PackedStringArray) -> void:
+	var first := _arg(args, 0)
+	if cmd in ["ver", "conversar", "falar", "presentear", "recrutar", "namorar", "filho", "ir"]:
+		if world.population.get_actor(first.to_int()):
+			page = "npc"
+			focus_npc = first.to_int()
+		elif first == "base":
+			page = ""
+	elif cmd in ["usar", "modificar"] and _item(first):
+		focus_item = _item(first)
+		page = "item"
+	elif PAGE_OF.has(cmd):
+		# Construir pelo mapa mantém a construção escolhida
+		if page != PAGE_OF[cmd]:
+			focus_building = &""
+		page = PAGE_OF[cmd]
+
 func _play(cmd: String, args: PackedStringArray) -> String:
 	var first := _arg(args, 0)
 	var p := world.player
+	_follow(cmd, args)
 	match cmd:
 		"ajuda": return HELP_GAME
 		"status":
@@ -214,9 +333,11 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 				return "Magia inválida."
 			var target: Actor = p
 			if args.size() > 1:
-				var npc: Variant = _npc(args[1])
+				var npc: Variant = _npc(args[1], false)
 				if npc is String:
 					return npc
+				if not world.in_spell_reach(p.spells[i], npc):
+					return "%s está fora do alcance da magia. Use: ir %d" % [npc.name, npc.id]
 				target = npc
 			return _ok(world.cast(p.spells[i], target), "Magia lançada.")
 		"predios": return _list(&"BuildingDef")
@@ -228,28 +349,96 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 		"demolir":
 			var removed := world.base.remove_at(Vector2i(first.to_int(), _arg(args, 1).to_int()))
 			return "Demolido." if removed else "Nada ali."
-		"salvar": return "Salvo." if SaveSystem.save(world, save_path) == OK else "Falha ao salvar."
+		"salvar": return save_game()
 		"ia": return ai.configure(first, _arg(args, 1), _arg(args, 2))
 	return "Comando desconhecido. Digite 'ajuda'."
 
+func save_game() -> String:
+	if creating:
+		return "Confirme o personagem antes de salvar."
+	DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
+	if SaveSystem.save(world, save_path) != OK:
+		return "Falha ao salvar."
+	_saved_state = _state()
+	return "Salvo." + (" (A magia em criação não é salva.)" if builder else "")
+
+func _new_builder(name: String) -> void:
+	builder = SpellBuilder.new(db)
+	builder.caster = world.player
+	builder.spell_name = name.left(30).replace("[", "(")
+	draft = {}
+	page = "magias"
+
 func _spell(args: PackedStringArray) -> String:
-	match _arg(args, 0):
-		"nova":
-			args.remove_at(0)
-			builder = SpellBuilder.new(db)
-			builder.spell_name = " ".join(args).replace("[", "(")
-			return "Criando '%s'. Use: magia add ..." % builder.spell_name
+	var action := _arg(args, 0)
+	var rest := " ".join(args.slice(1))
+	if action == "nova":
+		if builder:
+			return "Já há uma magia em criação. Use 'magia salvar' ou 'magia cancelar'."
+		_new_builder(rest)
+		return "Criação de magia aberta. Escolha os efeitos no menu (ou use: magia add ...)."
+	if action not in ["add", "salvar", "cancelar", "nome", "efeito", "ajustar", "incluir", "remover"]:
+		return "Uso: magia nova|nome|add|salvar|cancelar"
+	if builder == null:
+		return "Comece com: magia nova"
+	match action:
+		"nome":
+			builder.spell_name = rest.left(30).replace("[", "(")
+			return "Nome da magia: " + builder.spell_name
 		"add":
-			if builder == null:
-				return "Comece com: magia nova <nome>"
 			var error := builder.add(StringName(_arg(args, 1)), _arg(args, 2).to_int(), _arg(args, 3, "1").to_int(),
 				_arg(args, 4, "0").to_int(), _arg(args, 5, "target"))
 			return _ok(error, "Custo atual: %d mana." % SpellBuilder.cost_of({"components": builder.components}, db))
+		"efeito":
+			var e := db.effect(StringName(_arg(args, 1)))
+			if e == null:
+				return "Efeito desconhecido."
+			var missing := world.player.missing_tag(e.body_required_tags, db)
+			if missing != &"":
+				return "%s exige %s." % [e.display_name, Tags.label(missing)]
+			var helpful := e.handler in [&"buff", &"heal", &"regen"]
+			draft = {"effect": String(e.id), "magnitude": clampi(10, e.min_magnitude, e.max_magnitude),
+				"duration": mini(4, e.max_duration), "area": 0, "range": "self" if helpful else "target"}
+			return ""
+		"ajustar":
+			if draft.is_empty():
+				return "Escolha um efeito primeiro."
+			var field := _arg(args, 1)
+			var value := _arg(args, 2)
+			var e := db.effect(StringName(draft.effect))
+			match field:
+				"magnitude": draft.magnitude = clampi(draft.magnitude + value.to_int(), e.min_magnitude, e.max_magnitude)
+				"duration": draft.duration = clampi(draft.duration + value.to_int(), 1, e.max_duration)
+				"area": draft.area = clampi(draft.area + value.to_int(), 0, e.max_area)
+				"range":
+					if not SpellBuilder.RANGES.has(value):
+						return "Alcance: self, touch ou target."
+					draft.range = value
+				_: return "Campo: magnitude, duration, area ou range."
+			return ""
+		"incluir":
+			if draft.is_empty():
+				return "Escolha um efeito primeiro."
+			var error := builder.add(StringName(draft.effect), draft.magnitude, draft.duration, draft.area, draft.range)
+			if error == "":
+				draft = {}
+			return _ok(error, "Efeito adicionado.")
+		"remover":
+			var i := _arg(args, 1).to_int() - 1
+			if i < 0 or i >= builder.components.size():
+				return "Efeito inválido."
+			builder.components.remove_at(i)
+			return "Efeito removido."
+		"cancelar":
+			builder = null
+			draft = {}
+			return "Criação de magia cancelada."
 		"salvar":
-			var spell := builder.build() if builder else {}
+			var spell := builder.build()
 			if spell.is_empty():
 				return "A magia precisa de nome e ao menos um efeito."
 			world.player.spells.append(spell)
 			builder = null
+			draft = {}
 			return "Magia '%s' aprendida." % spell.name
-	return "Uso: magia nova|add|salvar"
+	return ""

@@ -7,9 +7,13 @@ script = ExtResource("1_lv0q1")
 target = "part:asas"
 alleles = {
 "asas_emplumadas": 0.3,
+"asas_membrana": 0.3,
+"asas_inseto": 0.3,
 "nenhum": 0.9
 }
 weights = {
+"asas_membrana": 0.2,
+"asas_inseto": 0.3,
 "nenhum": 20
 }
 id = &"g_asas"

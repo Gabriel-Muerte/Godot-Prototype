@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_b56kq"]
+
+[resource]
+script = ExtResource("1_b56kq")
+category = &"weapon"
+tags = Array[StringName]([&"bow"])
+base_stats = {
+"damage": 12,
+"noise": 1,
+"range": 30
+}
+mod_slots = Array[StringName]([&"corda", &"mira"])
+value = 28
+visual_layer = &"arco"
+body_forbidden_tags = Array[StringName]([&"garras"])
+id = &"arco"
+display_name = "Arco de caça"
+description = "Silencioso, mas garras rompem a corda."

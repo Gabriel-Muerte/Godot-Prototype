@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_0s6pu"]
+
+[resource]
+script = ExtResource("1_0s6pu")
+school = &"destruicao"
+handler = &"damage"
+min_magnitude = 5
+max_magnitude = 40
+max_area = 5
+id = &"gelo"
+display_name = "Gelo"
+description = "Estilhaços de gelo: barato, dano moderado."

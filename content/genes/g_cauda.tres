@@ -6,11 +6,15 @@
 script = ExtResource("1_8ykx3")
 target = "part:cauda"
 alleles = {
+"cauda_escorpiao": 0.3,
 "cauda_felina": 0.5,
+"cauda_raposa": 0.4,
 "cauda_reptil": 0.4,
 "nenhum": 0.8
 }
 weights = {
+"cauda_escorpiao": 0.2,
+"cauda_raposa": 0.4,
 "nenhum": 10
 }
 id = &"g_cauda"

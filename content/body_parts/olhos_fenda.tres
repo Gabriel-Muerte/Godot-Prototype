@@ -11,3 +11,4 @@ visual_layer = &"olhos_fenda"
 z_order = 3
 id = &"olhos_fenda"
 display_name = "Olhos em fenda"
+description = "Enxergam bem de longe."

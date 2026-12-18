@@ -12,3 +12,4 @@ max_magnitude = 60
 max_area = 10
 id = &"fogo"
 display_name = "Fogo"
+description = "Dano direto. A armadura do alvo reduz."

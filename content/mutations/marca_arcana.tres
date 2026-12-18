@@ -10,8 +10,10 @@ value = 30.0
 
 [resource]
 script = ExtResource("2_d2rkj")
+grants_tags = Array[StringName]([&"arcano"])
 modifiers = Array[ExtResource("1_fd4e5")]([SubResource("Resource_tbu21")])
 heritable = true
 inherit_chance = 0.35
 id = &"marca_arcana"
 display_name = "Marca arcana"
+description = "Um sinal que amplia sua reserva de mana."

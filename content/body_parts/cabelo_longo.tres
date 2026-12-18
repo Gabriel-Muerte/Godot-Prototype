@@ -10,3 +10,4 @@ visual_layer = &"cabelo_longo"
 z_order = 5
 id = &"cabelo_longo"
 display_name = "Cabelo longo"
+description = "Apenas estilo."

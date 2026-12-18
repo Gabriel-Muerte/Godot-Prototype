@@ -28,14 +28,15 @@ static func give_random_item(npc: Actor, item_id: StringName, db: ContentDB, rng
 			item.attach(m.id, db)  # recusa sozinho se incompatível
 	npc.inventory.append(item)
 	var category := db.item(item_id).category
-	if category in [&"weapon", &"armor"]:
+	if npc.equip_block(item_id, db) == "":
 		npc.equipped[String(category)] = item
 
 static func random_spell(arch: ArchetypeDef, npc: Actor, db: ContentDB, rng: RandomNumberGenerator) -> Dictionary:
 	var effect := db.effect(arch.spell_effect_pool[rng.randi() % arch.spell_effect_pool.size()])
 	var builder := SpellBuilder.new(db)
+	builder.caster = npc
 	builder.spell_name = "%s de %s" % [effect.display_name, npc.name]
 	builder.add(effect.id, rng.randi_range(effect.min_magnitude, mini(effect.max_magnitude, 20)),
 		rng.randi_range(1, effect.max_duration), rng.randi_range(0, effect.max_area),
-		"self" if effect.handler == &"buff" else "target")
+		"self" if effect.handler in [&"buff", &"regen", &"heal"] else "target")
 	return builder.build()

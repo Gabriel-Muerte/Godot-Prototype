@@ -11,3 +11,4 @@ max_magnitude = 20
 max_duration = 24
 id = &"forca"
 display_name = "Força"
+description = "Aumenta a Força por algumas horas."

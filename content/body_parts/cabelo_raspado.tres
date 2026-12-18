@@ -8,3 +8,4 @@ script = ExtResource("2_g1161")
 slot = &"cabelo"
 id = &"cabelo_raspado"
 display_name = "Cabeça raspada"
+description = "Apenas estilo."

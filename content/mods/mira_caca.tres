@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_humfi"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_kfhmx"]
+
+[sub_resource type="Resource" id="Resource_rrr7d"]
+script = ExtResource("1_humfi")
+stat = &"range"
+value = 12.0
+
+[resource]
+script = ExtResource("2_kfhmx")
+slot = &"mira"
+required_tags = Array[StringName]([&"bow"])
+modifiers = Array[ExtResource("1_humfi")]([SubResource("Resource_rrr7d")])
+material_cost = 9
+name_prefix = "de caçador"
+visual_layer = &"mira_caca"
+id = &"mira_caca"
+display_name = "Mira de caça"
+description = "Pinos para longa distância."

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_tw1aw"]
+[ext_resource type="Script" path="res://src/defs/mutation_def.gd" id="2_gjw1o"]
+
+[sub_resource type="Resource" id="Resource_x6qm2"]
+script = ExtResource("1_tw1aw")
+stat = &"speed"
+value = 4.0
+
+[sub_resource type="Resource" id="Resource_uwqvn"]
+script = ExtResource("1_tw1aw")
+stat = &"max_hp"
+value = -15.0
+
+[resource]
+script = ExtResource("2_gjw1o")
+conflicts_with = Array[StringName]([&"corpo_colossal"])
+modifiers = Array[ExtResource("1_tw1aw")]([SubResource("Resource_x6qm2"), SubResource("Resource_uwqvn")])
+heritable = true
+inherit_chance = 0.4
+id = &"metabolismo_acelerado"
+display_name = "Metabolismo acelerado"
+description = "Tudo em você é mais rápido."

@@ -18,3 +18,4 @@ script = ExtResource("2_a5b2g")
 modifiers = Array[ExtResource("1_gn5xc")]([SubResource("Resource_mglg2"), SubResource("Resource_m73ia")])
 id = &"musculatura_densa"
 display_name = "Musculatura densa"
+description = "Fibras compactas e fortes."

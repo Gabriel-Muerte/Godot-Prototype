@@ -21,3 +21,4 @@ visual_layer = &"torso_largo"
 z_order = 1
 id = &"torso_robusto"
 display_name = "Torso robusto"
+description = "Largo e resistente."

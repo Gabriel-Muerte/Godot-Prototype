@@ -8,8 +8,12 @@ target = "part:cabelo"
 alleles = {
 "cabelo_curto": 0.6,
 "cabelo_longo": 0.5,
+"cabelo_moicano": 0.3,
 "cabelo_raspado": 0.2,
 "cabelo_trancas": 0.5
+}
+weights = {
+"cabelo_moicano": 0.3
 }
 id = &"g_cabelo"
 display_name = "g_cabelo"

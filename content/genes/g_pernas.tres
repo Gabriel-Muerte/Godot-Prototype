@@ -6,11 +6,15 @@
 script = ExtResource("1_tgip1")
 target = "part:pernas"
 alleles = {
+"pernas_cascos": 0.3,
 "pernas_digitigradas": 0.3,
-"pernas_humanas": 0.9
+"pernas_humanas": 0.9,
+"pernas_robustas": 0.5
 }
 weights = {
-"pernas_humanas": 9
+"pernas_cascos": 0.6,
+"pernas_humanas": 9,
+"pernas_robustas": 1.0
 }
 id = &"g_pernas"
 display_name = "g_pernas"

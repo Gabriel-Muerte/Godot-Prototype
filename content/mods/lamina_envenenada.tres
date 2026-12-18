@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_s1ich"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_s6mbs"]
+
+[sub_resource type="Resource" id="Resource_s4nae"]
+script = ExtResource("1_s1ich")
+stat = &"damage"
+value = 6.0
+
+[resource]
+script = ExtResource("2_s6mbs")
+slot = &"lamina"
+required_tags = Array[StringName]([&"blade"])
+modifiers = Array[ExtResource("1_s1ich")]([SubResource("Resource_s4nae")])
+adds_tags = Array[StringName]([&"veneno"])
+material_cost = 16
+name_prefix = "envenenada"
+visual_layer = &"lamina_envenenada"
+id = &"lamina_envenenada"
+display_name = "Lâmina envenenada"
+description = "Sulcos que guardam veneno."

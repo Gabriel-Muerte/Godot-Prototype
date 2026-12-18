@@ -1,6 +1,6 @@
 extends SceneTree
 ## Gera o conteúdo inicial em res://content. Depois edite os .tres no Inspector.
-## Rodar de novo SOBRESCREVE os arquivos: godot --headless -s res://tools/build_content.gd
+## Só cria arquivos que faltam (nunca sobrescreve edições): godot --headless -s res://tools/build_content.gd
 
 func _init() -> void:
 	var r1 := BodyPartDef.new()
@@ -679,5 +679,8 @@ func _m(stat: StringName, value: float, op: int, group: StringName) -> StatModif
 func _save(res: GameDef, folder: String, id: StringName) -> void:
 	res.id = id
 	DirAccess.make_dir_recursive_absolute("res://content/" + folder)
-	var error := ResourceSaver.save(res, "res://content/%s/%s.tres" % [folder, id])
+	var path := "res://content/%s/%s.tres" % [folder, id]
+	if FileAccess.file_exists(path):
+		return
+	var error := ResourceSaver.save(res, path)
 	assert(error == OK)

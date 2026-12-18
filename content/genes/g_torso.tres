@@ -6,9 +6,15 @@
 script = ExtResource("1_2ahee")
 target = "part:torso"
 alleles = {
+"torso_atletico": 0.5,
 "torso_comum": 0.6,
 "torso_esguio": 0.5,
+"torso_franzino": 0.4,
 "torso_robusto": 0.5
+}
+weights = {
+"torso_atletico": 0.5,
+"torso_franzino": 0.4
 }
 id = &"g_torso"
 display_name = "g_torso"

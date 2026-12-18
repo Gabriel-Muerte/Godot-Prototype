@@ -11,3 +11,4 @@ visual_layer = &"asas_penas"
 z_order = -2
 id = &"asas_emplumadas"
 display_name = "Asas emplumadas"
+description = "Grandes demais para jaquetas."

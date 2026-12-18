@@ -11,3 +11,4 @@ base_cost = 60.0
 max_magnitude = 1
 id = &"metamorfose_felina"
 display_name = "Metamorfose felina"
+description = "Impõe traços felinos. Permanente."

@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_0dagb"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_qyn3d"]
+
+[sub_resource type="Resource" id="Resource_6l0kd"]
+script = ExtResource("1_0dagb")
+stat = &"speed"
+value = -2.0
+
+[sub_resource type="Resource" id="Resource_c22un"]
+script = ExtResource("1_0dagb")
+stat = &"damage"
+op = 1
+value = 0.25
+
+[resource]
+script = ExtResource("2_qyn3d")
+slot = &"cabo"
+required_tags = Array[StringName]([&"melee"])
+modifiers = Array[ExtResource("1_0dagb")]([SubResource("Resource_6l0kd"), SubResource("Resource_c22un")])
+material_cost = 9
+name_prefix = "lastreada"
+visual_layer = &"cabo_pesado"
+id = &"cabo_pesado"
+display_name = "Cabo lastreado"
+description = "Golpes mais lentos e fortes."

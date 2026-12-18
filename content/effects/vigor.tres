@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_6u84m"]
+
+[resource]
+script = ExtResource("1_6u84m")
+school = &"restauracao"
+handler = &"buff"
+param = &"max_hp"
+base_cost = 0.6
+min_magnitude = 5
+max_duration = 24
+id = &"vigor"
+display_name = "Vigor"
+description = "Aumenta a Vida máxima por algumas horas."

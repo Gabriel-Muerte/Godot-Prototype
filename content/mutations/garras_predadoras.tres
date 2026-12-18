@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="MutationDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_q4301"]
+[ext_resource type="Script" path="res://src/defs/mutation_def.gd" id="2_dbj75"]
+
+[sub_resource type="Resource" id="Resource_lvpiu"]
+script = ExtResource("1_q4301")
+stat = &"strength"
+value = 3.0
+
+[sub_resource type="Resource" id="Resource_2u8wa"]
+script = ExtResource("1_q4301")
+stat = &"charisma"
+value = -2.0
+
+[resource]
+script = ExtResource("2_dbj75")
+part_overrides = {
+&"maos": &"maos_garras"
+}
+modifiers = Array[ExtResource("1_q4301")]([SubResource("Resource_lvpiu"), SubResource("Resource_2u8wa")])
+heritable = true
+inherit_chance = 0.35
+id = &"garras_predadoras"
+display_name = "Garras predadoras"
+description = "As unhas viram lâminas."

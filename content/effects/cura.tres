@@ -11,3 +11,4 @@ max_magnitude = 60
 max_area = 5
 id = &"cura"
 display_name = "Cura"
+description = "Recupera vida na hora."

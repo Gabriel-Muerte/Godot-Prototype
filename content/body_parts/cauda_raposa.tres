@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_ff8o8"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_25xxj"]
+
+[sub_resource type="Resource" id="Resource_3gdlk"]
+script = ExtResource("1_ff8o8")
+stat = &"charisma"
+value = 2.0
+
+[resource]
+script = ExtResource("2_25xxj")
+slot = &"cauda"
+modifiers = Array[ExtResource("1_ff8o8")]([SubResource("Resource_3gdlk")])
+visual_layer = &"cauda_raposa"
+z_order = -1
+id = &"cauda_raposa"
+display_name = "Cauda de raposa"
+description = "Volumosa e expressiva."

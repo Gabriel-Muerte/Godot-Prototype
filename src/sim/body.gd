@@ -52,6 +52,12 @@ func add_mutation(id: StringName, db: ContentDB) -> String:
 	mutations.append(id)
 	return ""
 
+## "" se a mutação pode ser adicionada, senão o motivo. Não altera nada.
+func mutation_block(id: StringName, db: ContentDB) -> String:
+	var probe := Body.new()
+	probe.mutations = mutations.duplicate()
+	return probe.add_mutation(id, db)
+
 func remove_mutation(id: StringName) -> void:
 	mutations.erase(id)
 

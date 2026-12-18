@@ -16,3 +16,4 @@ visual_layer = &"torso_fino"
 z_order = 1
 id = &"torso_esguio"
 display_name = "Torso esguio"
+description = "Leve e ágil."

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SpellEffectDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/spell_effect_def.gd" id="1_v6cn2"]
+
+[resource]
+script = ExtResource("1_v6cn2")
+school = &"alteracao"
+handler = &"buff"
+param = &"speed"
+base_cost = 1.3
+max_magnitude = 15
+max_duration = 24
+id = &"ligeireza"
+display_name = "Ligeireza"
+description = "Aumenta a Velocidade: viagens mais rápidas."

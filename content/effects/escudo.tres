@@ -12,3 +12,4 @@ max_magnitude = 20
 max_duration = 24
 id = &"escudo"
 display_name = "Escudo"
+description = "Aumenta a Armadura por algumas horas."

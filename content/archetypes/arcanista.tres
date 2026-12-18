@@ -6,7 +6,7 @@
 script = ExtResource("1_u5lv7")
 names = PackedStringArray("Morgana", "Elias", "Sefira", "Aldo", "Ysolde")
 item_pool = Array[StringName]([&"faca"])
-spell_effect_pool = Array[StringName]([&"fogo", &"cura", &"escudo", &"encanto", &"forca"])
+spell_effect_pool = Array[StringName]([&"fogo", &"cura", &"escudo", &"encanto", &"forca", &"gelo", &"raio", &"vigor", &"regeneracao", &"fraqueza"])
 spell_chance = 1.0
 mutation_pool = Array[StringName]([&"marca_arcana", &"asas_arcanas", &"sangue_reptil"])
 mutation_chance = 0.5

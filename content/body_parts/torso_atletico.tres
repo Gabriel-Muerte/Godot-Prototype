@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="BodyPartDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_dan8s"]
+[ext_resource type="Script" path="res://src/defs/body_part_def.gd" id="2_yy615"]
+
+[sub_resource type="Resource" id="Resource_2ufq2"]
+script = ExtResource("1_dan8s")
+stat = &"strength"
+value = 2.0
+
+[sub_resource type="Resource" id="Resource_nlacg"]
+script = ExtResource("1_dan8s")
+stat = &"max_hp"
+value = 5.0
+
+[resource]
+script = ExtResource("2_yy615")
+slot = &"torso"
+modifiers = Array[ExtResource("1_dan8s")]([SubResource("Resource_2ufq2"), SubResource("Resource_nlacg")])
+visual_layer = &"torso_largo"
+z_order = 1
+id = &"torso_atletico"
+display_name = "Torso atlético"
+description = "Músculos de quem carrega peso todo dia."

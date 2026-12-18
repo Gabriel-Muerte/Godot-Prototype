@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_ry4cc"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_hc1ml"]
+
+[sub_resource type="Resource" id="Resource_ab5ap"]
+script = ExtResource("1_ry4cc")
+stat = &"armor"
+value = 2.0
+
+[resource]
+script = ExtResource("2_hc1ml")
+slot = &"sola"
+required_tags = Array[StringName]([&"leather"])
+modifiers = Array[ExtResource("1_ry4cc")]([SubResource("Resource_ab5ap")])
+material_cost = 8
+name_prefix = "cravada"
+visual_layer = &"sola_cravada"
+id = &"sola_cravada"
+display_name = "Sola cravada"
+description = "Cravos de metal."

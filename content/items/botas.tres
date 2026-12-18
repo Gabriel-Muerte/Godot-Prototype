@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_15l8d"]
+
+[resource]
+script = ExtResource("1_15l8d")
+category = &"boots"
+tags = Array[StringName]([&"leather"])
+base_stats = {
+"armor": 1
+}
+mod_slots = Array[StringName]([&"sola"])
+value = 14
+visual_layer = &"botas"
+body_forbidden_tags = Array[StringName]([&"cascos", &"patas"])
+id = &"botas"
+display_name = "Botas de estrada"
+description = "Feitas para pés humanos."

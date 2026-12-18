@@ -17,3 +17,4 @@ value = 40
 visual_layer = &"pistola"
 id = &"pistola"
 display_name = "Pistola"
+description = "Arma de fogo curta."

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ModDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/stat_modifier.gd" id="1_gkyib"]
+[ext_resource type="Script" path="res://src/defs/mod_def.gd" id="2_pp6bd"]
+
+[sub_resource type="Resource" id="Resource_jrrnv"]
+script = ExtResource("1_gkyib")
+stat = &"armor"
+value = 2.0
+
+[resource]
+script = ExtResource("2_pp6bd")
+slot = &"visor"
+required_tags = Array[StringName]([&"metal"])
+modifiers = Array[ExtResource("1_gkyib")]([SubResource("Resource_jrrnv")])
+material_cost = 12
+name_prefix = "com viseira"
+visual_layer = &"viseira"
+id = &"viseira"
+display_name = "Viseira de aço"
+description = "Protege o rosto."

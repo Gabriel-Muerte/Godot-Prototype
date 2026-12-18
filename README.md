@@ -1,7 +1,8 @@
 # Future Game — esqueleto (Godot 4.7, GDScript)
 
 ## Rodar
-- Abra `project.godot` no Godot 4.7 e aperte **F5** (versão em texto). Digite `ajuda`.
+- Abra `project.godot` no Godot 4.7 e aperte **F5** (versão em texto). O menu à direita mostra o que dá para fazer; também é possível digitar comandos (`ajuda`).
+  **Esc** abre a pausa (salvar, carregar, menu principal, pastas, sair).
 - Protótipo 2D: abra `src/view2d/map_view.tscn` e aperte **F6** (setas movem; 500 NPCs).
 - Testes: `godot --headless --import` (só na primeira vez), depois `godot --headless -s res://tests/run_tests.gd`
 - Benchmark: `godot --headless -s res://tools/benchmark.gd`
@@ -25,14 +26,21 @@ A apresentação chama `World` e ouve seus signals. Regra de jogo nunca vai na U
 | NPCs e relacionamento | `npc_generator.gd`, `relationship.gd`, `social.gd` |
 | Base | `base_grid.gd`, `content/buildings` |
 | Escala | `population.gd`, `spatial_hash.gd` |
-| Save | `save_system.gd` (JSON) |
+| Save | `save_system.gd` (JSON, em `user://saves/`) |
+| Menus e explicações | `src/text/menus.gd`, `describe.gd` |
+| Menu principal, pausa, pastas | `src/text/main.gd`, `folders.gd` |
 
 ## Adicionar conteúdo
 Duplique um `.tres`, troque o `id` e os campos. Um **tipo novo de efeito** é um handler:
 `world.effects.register(&"teleporte", minha_funcao)`.
 Uma parte de corpo herdável precisa também entrar em `alleles` do gene do slot.
 
-`tools/build_content.gd` criou o conteúdo inicial. **Rodá-lo de novo sobrescreve suas edições.**
+Preencha `description`: ela aparece nos menus, junto com atributos, "libera" e "bloqueia" (calculados sozinhos).
+
+Partes e mutações liberam ou bloqueiam coisas por **tags**: `body_required_tags` em efeitos e itens,
+`body_forbidden_tags` em itens. O nome legível de cada tag fica em `src/sim/tags.gd`.
+
+`tools/build_content.gd` criou o conteúdo inicial e só recria arquivos que faltarem.
 
 ## Mods
 Pastas em `user://mods/<nome>/` são carregadas depois do jogo base; mesmo `id` sobrescreve.

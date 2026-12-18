@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="GeneDef" format=3]
+
+[ext_resource type="Script" path="res://src/defs/gene_def.gd" id="1_pls3j"]
+
+[resource]
+script = ExtResource("1_pls3j")
+target = "part:pescoco"
+alleles = {
+"branquias": 0.3,
+"pescoco_comum": 0.9
+}
+weights = {
+"pescoco_comum": 12
+}
+id = &"g_pescoco"
+display_name = "g_pescoco"

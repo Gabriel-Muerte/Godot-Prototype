@@ -6,7 +6,9 @@
 [resource]
 script = ExtResource("2_ace1c")
 slot = &"chifres"
+tags = Array[StringName]([&"chifrudo"])
 visual_layer = &"chifres"
 z_order = 7
 id = &"chifres_curtos"
 display_name = "Chifres curtos"
+description = "Pequenos, mas atrapalham capacetes."
