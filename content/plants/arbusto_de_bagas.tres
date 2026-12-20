@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/plant_species_def.gd" id="1_iljay"]
+
+[resource]
+script = ExtResource("1_iljay")
+tags = Array[StringName]([&"frutifera", &"arbusto"])
+habitats = Array[StringName]([])
+fruit_item = &"baga_azul"
+growth_days = 5
+base_yield = 5
+attracts = Array[StringName]([&"frutivoro"])
+toxic_chance = 0.15
+attributes = {
+"growth": 1.0,
+"hardiness": 1.0,
+"quality": 1.0,
+"yield": 1.0
+}
+id = &"arbusto_de_bagas"
+display_name = "Arbusto de bagas"
+description = ""

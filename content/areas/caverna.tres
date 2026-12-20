@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_wl5dg"]
+
+[resource]
+script = ExtResource("1_wl5dg")
+tags = Array[StringName]([&"subterraneo"])
+animals = {
+"hiena": 1,
+"serpente": 2,
+"urso": 1
+}
+plants = {
+"cogumelo_cinza": 4
+}
+danger = 0.5
+people_chance = 0.1
+water_scarcity = 0.2
+food_scarcity = 0.2
+predator_access = 0.6
+materials_min = 5
+materials_max = 12
+loot = {
+"bandagem": 2,
+"cota_malha": 1,
+"machado": 1
+}
+name_pool = PackedStringArray("Escura", "do Eco", "Profunda")
+id = &"caverna"
+display_name = "Caverna"
+description = ""

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_1jwqr"]
+
+[resource]
+script = ExtResource("1_1jwqr")
+tags = Array[StringName]([&"aquatico", &"isolado"])
+animals = {
+"cabra_montes": 1,
+"capivara": 2,
+"coelho": 2,
+"galinha_selvagem": 2
+}
+plants = {
+"arbusto_de_bagas": 2,
+"junco": 1,
+"raiz_doce": 1
+}
+danger = 0.1
+people_chance = 0.05
+water_scarcity = 0.2
+food_scarcity = 0.2
+predator_access = 0.15
+materials_min = 2
+materials_max = 8
+loot = {}
+name_pool = PackedStringArray("Isolada", "dos Pássaros", "Esquecida")
+id = &"ilha"
+display_name = "Ilhota"
+description = ""

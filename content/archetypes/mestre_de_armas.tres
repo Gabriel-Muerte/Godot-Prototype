@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_531l2"]
+
+[resource]
+script = ExtResource("1_531l2")
+names = PackedStringArray("Valente", "Cássio", "Brunilda")
+item_pool = Array[StringName]([&"espada", &"cota_malha"])
+spell_effect_pool = Array[StringName]([])
+spell_chance = 0.3
+mutation_pool = Array[StringName]([])
+mutation_chance = 0.15
+min_disposition = 0
+max_disposition = 25
+personality = "Exigente; respeita quem aguenta o treino."
+hostile = false
+thief_chance = 0.0
+habits = Array[StringName]([&"melee", &"hurt"])
+id = &"mestre_de_armas"
+display_name = "Mestre de armas"
+description = ""

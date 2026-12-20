@@ -23,6 +23,25 @@ var parents: Array[int] = []
 var ancestors: Array[int] = []  # pais, avós... (impede romance entre parentes)
 var partner_id: int = -1
 var resident: bool = false
+var level: int = 1
+var xp: int = 0
+## estatística -> bônus permanente (nível, treino)
+var growth: Dictionary = {}
+## estatística -> progresso até o próximo ponto de treino
+var training: Dictionary = {}
+## hábito -> contagem (molda as habilidades geradas)
+var habits: Dictionary = {}
+## habilidades conhecidas (ver SkillGenerator)
+var skills: Array[Dictionary] = []
+## escolhas pendentes ao subir de nível: cada item é uma lista de opções
+var skill_offers: Array[Dictionary] = []
+var faction_id: int = -1
+var dead: bool = false
+## Preso na base do jogador
+var captive: bool = false
+## Inimigo: ataca o jogador ao vê-lo
+var hostile: bool = false
+var thief: bool = false
 
 func is_adult() -> bool:
 	return age >= ADULT_AGE
@@ -36,10 +55,16 @@ func modifiers(db: ContentDB) -> Array:
 	for e in effects:
 		if e.has("stat"):
 			out.append(Stats.make(StringName(e.stat), float(e.magnitude)))
+	for k: String in growth:
+		out.append(Stats.make(StringName(k), float(growth[k])))
+	for sk in skills:
+		if sk.kind == "passive":
+			out.append(Stats.make(StringName(sk.stat), float(sk.value), StatModifier.Op.PERCENT if sk.percent else StatModifier.Op.ADD))
 	return out
 
 func stat(stat_name: StringName, db: ContentDB) -> float:
-	var base: Dictionary = {&"max_hp": 100.0, &"max_mana": 100.0, &"armor": 0.0, &"strength": 10.0, &"speed": 10.0, &"charisma": 10.0}
+	var base: Dictionary = {&"max_hp": 100.0, &"max_mana": 100.0, &"armor": 0.0, &"strength": 10.0, &"speed": 10.0, &"charisma": 10.0,
+		&"spell_power": 10.0, &"mana_regen": 10.0, &"hp_regen": 2.0, &"perception": 10.0, &"animal_handling": 10.0, &"green_thumb": 10.0}
 	return Stats.resolve(float(base.get(stat_name, 0.0)), stat_name, modifiers(db))
 
 func hp(db: ContentDB) -> float:
@@ -47,6 +72,46 @@ func hp(db: ContentDB) -> float:
 
 func mana(db: ContentDB) -> float:
 	return maxf(0.0, stat(&"max_mana", db) - mana_spent)
+
+## Soma `amount` a um hábito (usado para gerar habilidades personalizadas).
+func note(habit: StringName, amount := 1.0) -> void:
+	habits[String(habit)] = float(habits.get(String(habit), 0.0)) + amount
+
+## Guarda o item, juntando pilhas de itens iguais.
+func add_item(item: ItemInstance, db: ContentDB) -> void:
+	if item.stackable(db):
+		for other in inventory:
+			if other.can_stack_with(item, db):
+				other.qty += item.qty
+				return
+	inventory.append(item)
+
+## Tira `n` unidades de um item (remove da lista se acabar). Devolve o item retirado.
+func take_item(item: ItemInstance, n := 1) -> ItemInstance:
+	if item.qty > n:
+		item.qty -= n
+		var part := ItemInstance.new(item.def_id)
+		part.qty = n
+		part.data = item.data.duplicate(true)
+		return part
+	inventory.erase(item)
+	for slot: String in equipped.keys():
+		if equipped[slot] == item:
+			equipped.erase(slot)
+	return item
+
+func count_of(def_id: StringName) -> int:
+	var n := 0
+	for it in inventory:
+		if it.def_id == def_id:
+			n += it.qty
+	return n
+
+func skill_tier(template: StringName) -> int:
+	for sk in skills:
+		if sk.template == String(template):
+			return int(sk.tier)
+	return 0
 
 ## Primeira tag de `required` que o corpo não tem (ou "" se tem todas).
 func missing_tag(required: Array[StringName], db: ContentDB) -> StringName:
@@ -92,7 +157,10 @@ func to_dict() -> Dictionary:
 		"genome": genome.duplicate(true), "inventory": items, "equipped": eq,
 		"spells": spells.duplicate(true), "effects": effects.duplicate(true), "damage": damage,
 		"mana_spent": mana_spent, "relationship": relationship.to_dict(), "parents": parents.duplicate(), "ancestors": ancestors.duplicate(),
-		"partner_id": partner_id, "resident": resident}
+		"partner_id": partner_id, "resident": resident, "level": level, "xp": xp, "growth": growth.duplicate(),
+		"training": training.duplicate(), "habits": habits.duplicate(), "skills": skills.duplicate(true),
+		"skill_offers": skill_offers.duplicate(true), "faction_id": faction_id, "dead": dead, "captive": captive,
+		"hostile": hostile, "thief": thief}
 
 static func from_dict(d: Dictionary, db: ContentDB) -> Actor:
 	var a := Actor.new()
@@ -125,4 +193,16 @@ static func from_dict(d: Dictionary, db: ContentDB) -> Actor:
 		a.ancestors.append(int(p))
 	a.partner_id = int(d.partner_id)
 	a.resident = d.resident
+	a.level = int(d.get("level", 1))
+	a.xp = int(d.get("xp", 0))
+	a.growth = d.get("growth", {}).duplicate()
+	a.training = d.get("training", {}).duplicate()
+	a.habits = d.get("habits", {}).duplicate()
+	a.skills.assign(d.get("skills", []))
+	a.skill_offers.assign(d.get("skill_offers", []))
+	a.faction_id = int(d.get("faction_id", -1))
+	a.dead = bool(d.get("dead", false))
+	a.captive = bool(d.get("captive", false))
+	a.hostile = bool(d.get("hostile", false))
+	a.thief = bool(d.get("thief", false))
 	return a

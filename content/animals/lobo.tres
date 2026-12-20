@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_vysrq"]
+
+[resource]
+script = ExtResource("1_vysrq")
+tags = Array[StringName]([&"carnivoro", &"social"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([&"coelho", &"veado", &"capivara", &"galinha_selvagem", &"carneiro_selvagem"])
+base_hp = 45
+base_damage = 9
+base_armor = 0
+size = 1.0
+drops = {
+"carne": [1, 2],
+"couro": [1, 1],
+"presa": [1, 1]
+}
+domesticable = true
+tame_difficulty = 2.5
+products = {}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"lobo"
+display_name = "Lobo"
+description = ""

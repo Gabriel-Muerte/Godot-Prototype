@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/plant_species_def.gd" id="1_32jpk"]
+
+[resource]
+script = ExtResource("1_32jpk")
+tags = Array[StringName]([&"frutifera", &"arvore"])
+habitats = Array[StringName]([])
+fruit_item = &"maca_brava"
+growth_days = 8
+base_yield = 4
+attracts = Array[StringName]([&"frutivoro"])
+toxic_chance = 0.05
+attributes = {
+"growth": 1.0,
+"hardiness": 1.0,
+"quality": 1.0,
+"yield": 1.0
+}
+id = &"macieira_brava"
+display_name = "Macieira brava"
+description = ""

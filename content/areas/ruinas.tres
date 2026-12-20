@@ -1,0 +1,38 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_p1y3k"]
+
+[resource]
+script = ExtResource("1_p1y3k")
+tags = Array[StringName]([&"ruinas"])
+animals = {
+"abutre": 2,
+"hiena": 1,
+"raposa": 1,
+"serpente": 2
+}
+plants = {
+"cogumelo_cinza": 2,
+"erva_curativa": 1
+}
+danger = 0.45
+people_chance = 0.2
+water_scarcity = 0.2
+food_scarcity = 0.2
+predator_access = 1.0
+materials_min = 4
+materials_max = 12
+loot = {
+"arco": 1,
+"bandagem": 3,
+"cajado": 1,
+"cota_malha": 1,
+"espada": 2,
+"lanca": 2,
+"machado": 1,
+"manto_arcano": 1
+}
+name_pool = PackedStringArray("Esquecidas", "da Era Antiga", "Quebradas", "de Pedra Negra")
+id = &"ruinas"
+display_name = "Ruínas"
+description = ""

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_kjldt"]
+
+[resource]
+script = ExtResource("1_kjldt")
+category = &"material"
+tags = Array[StringName]([&"feather"])
+base_stats = {}
+mod_slots = Array[StringName]([])
+value = 2
+grants_mutation = &""
+visual_layer = &""
+heal_amount = 0
+capture_bonus = 0.0
+feeds = Array[StringName]([])
+body_required_tags = Array[StringName]([])
+body_forbidden_tags = Array[StringName]([])
+min_strength = 0
+id = &"pena"
+display_name = "Penas"
+description = "Material leve, usado em flechas e adornos."

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/plant_species_def.gd" id="1_qq75q"]
+
+[resource]
+script = ExtResource("1_qq75q")
+tags = Array[StringName]([&"grao"])
+habitats = Array[StringName]([])
+fruit_item = &"grao_dourado"
+growth_days = 7
+base_yield = 6
+attracts = Array[StringName]([&"graminivoro"])
+toxic_chance = 0.0
+attributes = {
+"growth": 1.0,
+"hardiness": 1.0,
+"quality": 1.0,
+"yield": 1.0
+}
+id = &"trigo_selvagem"
+display_name = "Trigo selvagem"
+description = ""

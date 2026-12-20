@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_npy3k"]
+
+[resource]
+script = ExtResource("1_npy3k")
+tags = Array[StringName]([&"graminivoro", &"frutivoro", &"calmo", &"social"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([])
+base_hp = 40
+base_damage = 4
+base_armor = 0
+size = 1.1
+drops = {
+"carne": [2, 2],
+"couro": [1, 1]
+}
+domesticable = true
+tame_difficulty = 0.8
+products = {}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"capivara"
+display_name = "Capivara"
+description = ""

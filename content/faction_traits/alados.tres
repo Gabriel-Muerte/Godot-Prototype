@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_33lhq"]
+
+[resource]
+script = ExtResource("1_33lhq")
+item_weights = {
+"bow": 2.0,
+"light": 2.0
+}
+part_chances = {
+"asas_emplumadas": 0.5,
+"asas_membrana": 0.25
+}
+all_members = false
+mutation_chances = {
+"asas_arcanas": 0.15
+}
+effect_weights = {}
+spell_chance_bonus = 0.0
+hostility = 0
+thief_bonus = 0.0
+building_weights = {}
+name_words = PackedStringArray("dos Céus", "das Penas")
+id = &"alados"
+display_name = "Alados"
+description = ""

@@ -34,16 +34,26 @@ const HELP_CREATE := """CRIAÇÃO DE PERSONAGEM
   mutacoes | mutacao <id>   (liga/desliga)
   confirmar | carregar"""
 
-const HELP_GAME := """MUNDO    olhar | npcs | ver <npc> | ir <npc|base> | esperar <horas> | status | corpo
-SOCIAL   conversar <npc> | falar <npc> <texto> | presentear <npc> <item#>
+const HELP_GAME := """MUNDO    olhar | npcs | ver <npc> | ir <npc|base|local n> | esperar <horas> | status | corpo | locais | faccoes
+EXPLORAR explorar  (aleatorio | conhecida <n> | pessoas | inimigos [aleatorio|feras|<tipo>|faccao <id>|tipos])
+COMBATE  atacar <n|npc> | lancar <magia#> <n|npc> | fugir | usar <item#>
+SOCIAL   conversar <npc> | falar <npc> <texto> | presentear <npc> <item#> | ajudar <npc> [item#]
          recrutar <npc> | namorar <npc> | filho <npc> | moradores
-ITENS    inv | usar <item#> | mods | modificar <item#> <mod>
+ITENS    inv | usar <item#> | mods | modificar <item#> <mod> | guardar <item#> [qtd] | armazem | retirar <n> [qtd]
 MAGIA    efeitos | magias | lancar <magia#> [npc]
          magia nova [nome] | magia nome <nome> | magia add <efeito> <mag> [dur] [area] [self|touch|target]
          magia salvar | magia cancelar
 BASE     predios | base | construir <id> <x> <y> [girar] | demolir <x> <y>
+ANIMAIS  animais | observar <n> | cacar <n> | capturar <n> [item#] | domesticar c<n> [item#]
+         cruzar animal c<a> c<b> [atributo] | abater c<n> | soltar c<n>
+PLANTAS  plantas | plantar <item#> | colher <n> | cruzar planta <a> <b> [atributo]
+EVOLUIR  habilidades | escolher <n> | treinar <atributo> | treinar <npc> <atributo> | aprender <npc> [n]
+         prisioneiros | libertar <npc>
 MENU     voltar | pausa (ou Esc) | pasta <saves|mods|logs|dados>
-SISTEMA  salvar | carregar | ia <off|player2|local|http> [url] [modelo] | ajuda"""
+SISTEMA  salvar [nome] | saves | carregar [n|nome] | renomear <n|nome> <novo> | apagar <n|nome>
+         ia <off|player2|local|http> [url] [modelo] | ajuda"""
+
+const COMBAT_ALLOWED: Array[String] = ["atacar", "lancar", "fugir", "usar", "inv", "status", "magias", "ver", "ajuda", "corpo", "habilidades", "olhar"]
 
 const INTRO := """Bem-vindo à sua base.
 Você começa com um terreno vazio, alguns itens e 100 materiais. Há pessoas por perto.
@@ -56,6 +66,7 @@ func _init(content: ContentDB, seed_value := 1) -> void:
 
 func _attach(w: World) -> void:
 	world = w
+	world.hazards = true
 	world.message.connect(_on_message)
 
 func _on_message(text: String) -> void:
@@ -69,7 +80,13 @@ func execute(line: String) -> String:
 	args.remove_at(0)
 	var out := ""
 	if cmd == "carregar":
-		out = _load()
+		out = _load(" ".join(args))
+	elif cmd == "saves":
+		out = _slots_text()
+	elif cmd == "renomear":
+		out = _rename(args)
+	elif cmd == "apagar":
+		out = _delete(" ".join(args))
 	elif cmd in ["menu", "voltar"]:
 		out = _navigate(cmd, args)
 	elif cmd == "pausa":
@@ -88,13 +105,15 @@ func execute(line: String) -> String:
 func at_base() -> bool:
 	return world.player_pos.distance_to(World.BASE_POS) <= World.TALK_RADIUS
 
-func _existing_save() -> String:
-	if FileAccess.file_exists(save_path):
-		return save_path
-	return LEGACY_SAVE if save_path == DEFAULT_SAVE and FileAccess.file_exists(LEGACY_SAVE) else ""
+## Pasta dos saves = a pasta do slot atual (`save_path`).
+func _dir() -> String:
+	return save_path.get_base_dir()
 
 func has_save() -> bool:
-	return _existing_save() != ""
+	return not SaveSystem.list_saves(_dir()).is_empty()
+
+func current_slot() -> String:
+	return save_path.get_file().get_basename()
 
 func _state() -> String:
 	return JSON.stringify(SaveSystem.to_dict(world))
@@ -118,7 +137,7 @@ func _navigate(cmd: String, args: PackedStringArray) -> String:
 	if cmd == "voltar":
 		match page:
 			"item": page = "inventario"
-			"lancar": page = "magias"
+			"lancar": page = "" if world.combat != null else "magias"
 			_: page = ""
 		return ""
 	var target := _arg(args, 0)
@@ -135,15 +154,69 @@ func _navigate(cmd: String, args: PackedStringArray) -> String:
 		"construir": focus_building = StringName(value)
 	return ""
 
-func _load() -> String:
-	var w := SaveSystem.load_world(db, _existing_save())
+func _slots_text() -> String:
+	var saves := SaveSystem.list_saves(_dir())
+	if saves.is_empty():
+		return "Nenhum save."
+	var lines: PackedStringArray = ["SAVES"]
+	for i in saves.size():
+		lines.append("  %d. %s  (%s, dia %d)%s" % [i + 1, saves[i].slot, saves[i].player, saves[i].day, "  <- atual" if saves[i].path == save_path else ""])
+	return "\n".join(lines)
+
+## Aceita número da lista ou nome do slot.
+func _find_save(text: String) -> Dictionary:
+	var saves := SaveSystem.list_saves(_dir())
+	if text.is_valid_int() and text.to_int() >= 1 and text.to_int() <= saves.size():
+		return saves[text.to_int() - 1]
+	for sv in saves:
+		if SaveSystem.slug(sv.slot) == SaveSystem.slug(text):
+			return sv
+	return {}
+
+func _load(arg := "") -> String:
+	var saves := SaveSystem.list_saves(_dir())
+	if saves.is_empty():
+		return "Nenhum save válido."
+	var chosen: Dictionary = {}
+	if arg == "":
+		if saves.size() > 1:
+			return _slots_text() + "\nUse: carregar <n|nome>"
+		chosen = saves[0]
+	else:
+		chosen = _find_save(arg)
+		if chosen.is_empty():
+			return "Save não encontrado.\n" + _slots_text()
+	var w := SaveSystem.load_world(db, chosen.path)
 	if w == null:
 		return "Nenhum save válido."
 	_attach(w)
 	creating = false
 	_reset_menus()
+	# Saves do formato antigo (user://save.json) passam a ser regravados no slot padrão
+	if chosen.path != LEGACY_SAVE:
+		save_path = chosen.path
 	_saved_state = _state()
 	return "Jogo carregado (dia %d)." % world.day()
+
+func _rename(args: PackedStringArray) -> String:
+	if args.size() < 2:
+		return "Uso: renomear <n|nome> <novo nome>"
+	var sv := _find_save(args[0])
+	if sv.is_empty():
+		return "Save não encontrado.\n" + _slots_text()
+	var new_name := " ".join(args.slice(1))
+	var error := SaveSystem.rename(sv.path, new_name, _dir())
+	if error != "":
+		return error
+	if sv.path == save_path:
+		save_path = SaveSystem.path_for(new_name, _dir())
+	return "Renomeado para '%s'." % new_name
+
+func _delete(first: String) -> String:
+	var sv := _find_save(first)
+	if sv.is_empty():
+		return "Save não encontrado.\n" + _slots_text()
+	return "Save '%s' apagado." % sv.slot if SaveSystem.delete(sv.path) else "Falha ao apagar."
 
 func _arg(args: PackedStringArray, i: int, fallback := "") -> String:
 	return args[i] if i < args.size() else fallback
@@ -210,6 +283,8 @@ func _npc(text: String, must_reach := true) -> Variant:
 	var npc := world.population.get_actor(text.to_int())
 	if npc == null:
 		return "NPC inválido. Use o número mostrado em 'olhar' ou 'npcs'."
+	if npc.dead:
+		return "%s está morto." % npc.name
 	if must_reach and not world.can_reach(npc):
 		return "%s está longe. Use: ir %d" % [npc.name, npc.id]
 	return npc
@@ -218,26 +293,88 @@ func _item(text: String) -> ItemInstance:
 	var i := text.to_int() - 1
 	return world.player.inventory[i] if i >= 0 and i < world.player.inventory.size() else null
 
+## "c3" ou "3" -> índice 2
+func _idx(text: String) -> int:
+	return text.trim_prefix("c").to_int() - 1
+
 func _summary(npc: Actor) -> String:
 	var arch := db.archetype(npc.archetype)
-	return "  #%d %s (%s, %d anos) disposição %d%s" % [npc.id, npc.name, arch.display_name if arch else "nascido na base",
-		int(npc.age), npc.relationship.disposition, " [morador]" if npc.resident else ""]
+	var f := world.faction_of(npc)
+	return "  #%d %s (%s, %d anos, nv %d) disposição %d%s%s%s" % [npc.id, npc.name, arch.display_name if arch else "nascido na base",
+		int(npc.age), npc.level, npc.relationship.disposition, " [morador]" if npc.resident else "",
+		" [%s]" % f.name if f else "", " [PRISIONEIRO]" if npc.captive else (" [hostil]" if world.is_hostile(npc) else "")]
+
+func _status() -> String:
+	var p := world.player
+	return "Dia %d, %02d:00 | Nível %d (xp %d/%d) | Vida %d/%d | Mana %d/%d | Força %d | Armadura %d | Materiais %d" % [
+		world.day(), int(world.hours) % 24, p.level, p.xp, Progression.xp_needed(p.level), p.hp(db), p.stat(&"max_hp", db),
+		p.mana(db), p.stat(&"max_mana", db), p.stat(&"strength", db), p.stat(&"armor", db), world.materials]
+
+func _buildings_text() -> String:
+	var out: PackedStringArray = []
+	for b: BuildingDef in db.all(&"BuildingDef"):
+		out.append("  %s - %s [%s] custo %d, %dx%d" % [b.id, b.display_name, ", ".join(PackedStringArray(b.tags.map(func(t: StringName) -> String: return String(t)))), b.material_cost, b.size.x, b.size.y])
+	return "\n".join(out)
+
+func _base_text() -> String:
+	var farming := Farming.new(world)
+	var ranch := Ranch.new(world)
+	return "%s\nTags: %s\nCanteiros %d/%d | Curral %d/%d | Celas %d/%d | Armazém %d/%d | Defesa %d" % [world.base.render(), world.base.tag_summary(),
+		world.plots.size(), farming.capacity(), world.livestock.size() + world.breeding.size(), ranch.capacity(), world.prisoners().size(),
+		world.base.capacity_of(&"prisao"), world.stash.size(), world.stash_capacity(), world.base.defense_power()]
+
+func _factions_text() -> String:
+	var lines: PackedStringArray = []
+	for f: Faction in world.factions.values():
+		if f.known:
+			lines.append(f.describe(db))
+	return "\n".join(lines) if not lines.is_empty() else "Você ainda não conhece nenhuma facção. Explore."
+
+func _skills_text() -> String:
+	var p := world.player
+	var lines: PackedStringArray = []
+	if p.skills.is_empty():
+		lines.append("Nenhuma habilidade ainda.")
+	else:
+		lines.append("HABILIDADES")
+		for sk in p.skills:
+			lines.append("  - " + Progression.describe_skill(sk, db))
+	if not p.skill_offers.is_empty():
+		var offer: Dictionary = p.skill_offers[0]
+		lines.append("ESCOLHA UMA (nível %d) com 'escolher <n>':" % int(offer.level))
+		for i in offer.options.size():
+			lines.append("  %d. %s" % [i + 1, Progression.describe_skill(offer.options[i], db)])
+	var growth: PackedStringArray = []
+	for k: String in p.growth:
+		growth.append("%s +%s" % [Progression.NAMES.get(k, k), String.num(float(p.growth[k]))])
+	if not growth.is_empty():
+		lines.append("Crescimento: " + ", ".join(growth))
+	return "\n".join(lines)
 
 const PAGE_OF := {
-	"olhar": "pessoas", "npcs": "pessoas", "moradores": "moradores", "inv": "inventario",
+	"olhar": "pessoas", "npcs": "pessoas", "moradores": "moradores", "inv": "inventario", "armazem": "inventario",
 	"efeitos": "magias", "magias": "magias", "predios": "construir", "base": "construir",
 	"construir": "construir", "demolir": "construir", "status": "personagem", "corpo": "personagem",
+	"locais": "viajar", "faccoes": "viajar", "explorar": "explorar", "animais": "animais", "plantas": "plantas",
+	"habilidades": "evoluir", "prisioneiros": "evoluir", "escolher": "evoluir", "treinar": "evoluir",
+	"observar": "animais", "cacar": "animais", "capturar": "animais", "domesticar": "animais", "abater": "animais", "soltar": "animais",
+	"colher": "plantas", "plantar": "plantas",
 }
 
 ## Comandos digitados também abrem o menu correspondente.
 func _follow(cmd: String, args: PackedStringArray) -> void:
 	var first := _arg(args, 0)
-	if cmd in ["ver", "conversar", "falar", "presentear", "recrutar", "namorar", "filho", "ir"]:
+	if cmd in ["ver", "conversar", "falar", "presentear", "recrutar", "namorar", "filho", "ir", "ajudar", "aprender", "libertar"] or (cmd in ["atacar", "treinar"] and first.is_valid_int()):
 		if world.population.get_actor(first.to_int()):
 			page = "npc"
 			focus_npc = first.to_int()
 		elif first == "base":
 			page = ""
+		elif cmd == "treinar" and PAGE_OF.has(cmd):
+			page = PAGE_OF[cmd]
+	elif cmd == "cruzar":
+		page = "animais" if first == "animal" else "plantas"
+		arg = ""
 	elif cmd in ["usar", "modificar"] and _item(first):
 		focus_item = _item(first)
 		page = "item"
@@ -250,17 +387,19 @@ func _follow(cmd: String, args: PackedStringArray) -> void:
 func _play(cmd: String, args: PackedStringArray) -> String:
 	var first := _arg(args, 0)
 	var p := world.player
+	if world.combat != null and not COMBAT_ALLOWED.has(cmd):
+		return "Você está em combate!\n" + world.combat.describe() + "\n(atacar <n> | lancar <magia#> <n> | usar <item#> | fugir)"
 	_follow(cmd, args)
 	match cmd:
 		"ajuda": return HELP_GAME
-		"status":
-			return "Dia %d, %02d:00 | Vida %d/%d | Mana %d/%d | Força %d | Armadura %d | Materiais %d" % [
-				world.day(), int(world.hours) % 24, p.hp(db), p.stat(&"max_hp", db), p.mana(db), p.stat(&"max_mana", db),
-				p.stat(&"strength", db), p.stat(&"armor", db), world.materials]
+		"status": return _status()
 		"corpo": return p.body.describe(db)
 		"olhar", "npcs", "moradores":
-			var list: Array[Actor] = world.nearby() if cmd == "olhar" else world.residents() if cmd == "moradores" else world.population.actors.slice(0, 20)
-			return "Ninguém." if list.is_empty() else "\n".join(PackedStringArray(list.map(_summary)))
+			var list: Array[Actor] = world.nearby() if cmd == "olhar" else world.residents() if cmd == "moradores" else world.population.actors.filter(func(a: Actor) -> bool: return not a.dead).slice(0, 20)
+			var out := "Ninguém." if list.is_empty() else "\n".join(PackedStringArray(list.map(_summary)))
+			if cmd == "olhar" and not world.sightings.is_empty():
+				out += "\nAnimais à vista: %d (use 'animais')" % world.sightings.size()
+			return out
 		"ver":
 			var npc: Variant = _npc(first)
 			if npc is String:
@@ -271,10 +410,16 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 			var spells: PackedStringArray = []
 			for s: Dictionary in npc.spells:
 				spells.append(s.name)
-			return "%s\n%s\nCarrega: %s\nMagias: %s" % [_summary(npc), npc.body.describe(db), "; ".join(items) if items else "nada", "; ".join(spells) if spells else "nenhuma"]
+			var skill_names: PackedStringArray = []
+			for sk in npc.skills:
+				skill_names.append(sk.name)
+			return "%s\n%s\nCarrega: %s\nMagias: %s\nHabilidades: %s" % [_summary(npc), npc.body.describe(db), "; ".join(items) if items else "nada",
+				"; ".join(spells) if spells else "nenhuma", "; ".join(skill_names) if skill_names else "nenhuma"]
 		"ir":
 			if first == "base":
 				return "Você volta à base (%.1f h)." % world.travel(World.BASE_POS)
+			if first == "local":
+				return Exploration.new(world).go_to(_arg(args, 1).to_int())
 			var npc: Variant = _npc(first, false)
 			if npc is String:
 				return npc
@@ -284,15 +429,31 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 			return "Você encontra %s (%.1f h)." % [npc.name, spent]
 		"esperar":
 			var amount := clampf(first.to_float(), 0.25, 24.0 * 60)
-			world.advance(amount)
+			world.wait(amount)
 			return "Passaram-se %.1f horas. Dia %d." % [amount, world.day()]
-		"conversar", "falar", "presentear", "recrutar", "namorar", "filho":
+		"locais": return Exploration.new(world).locations_text()
+		"faccoes", "facções": return _factions_text()
+		"explorar": return _explore(args)
+		# --- combate ---
+		"atacar":
+			if world.combat != null:
+				return world.combat.player_attack(maxi(0, first.to_int() - 1))
 			var npc: Variant = _npc(first)
 			if npc is String:
 				return npc
+			return world.begin_attack(npc)
+		"fugir":
+			return world.combat.player_flee() if world.combat != null else "Não há do que fugir."
+		"conversar", "falar", "presentear", "recrutar", "namorar", "filho", "ajudar":
+			var npc: Variant = _npc(first)
+			if npc is String:
+				return npc
+			if npc.captive and cmd != "ajudar":
+				return "%s está preso. Use 'prisioneiros', 'aprender' ou 'libertar'." % npc.name
 			match cmd:
 				"conversar":
 					var text := world.social.talk(npc, p, world.day())
+					p.note(&"talk")
 					world.advance(0.25)
 					return "%s (disposição %d)" % [text, npc.relationship.disposition]
 				"falar":
@@ -303,7 +464,15 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 					return ""
 				"presentear":
 					var item := _item(_arg(args, 1))
-					return world.social.give(npc, p, item, world.day()) if item else "Item inválido (veja 'inv')."
+					if item == null:
+						return "Item inválido (veja 'inv')."
+					var given := p.take_item(item, 1)
+					var text := world.social.give(npc, p, given, world.day())
+					var f := world.faction_of(npc)
+					if f:
+						f.change(1)
+					return text
+				"ajudar": return world.help(npc, _item(_arg(args, 1)))
 				"recrutar": return world.recruit(npc)
 				"namorar": return world.romance(npc)
 				"filho": return world.plan_child(npc)
@@ -315,7 +484,21 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 			return "\n".join(out) if out else "Inventário vazio."
 		"usar":
 			var item := _item(first)
-			return world.use_item(item) if item else "Item inválido."
+			if item == null:
+				return "Item inválido."
+			var text := world.use_item(item)
+			if world.combat != null:
+				return world.combat.item_used(text)
+			return text
+		"guardar":
+			var item := _item(first)
+			return world.store(item, _arg(args, 1, "1").to_int()) if item else "Item inválido."
+		"armazem", "armazém":
+			var out: PackedStringArray = ["ARMAZÉM %d/%d" % [world.stash.size(), world.stash_capacity()]]
+			for i in world.stash.size():
+				out.append("  %d. %s" % [i + 1, world.stash[i].describe(db)])
+			return "\n".join(out)
+		"retirar": return world.retrieve(first.to_int() - 1, _arg(args, 1, "1").to_int())
 		"mods": return _list(&"ModDef")
 		"modificar":
 			var item := _item(first)
@@ -331,6 +514,8 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 			var i := first.to_int() - 1
 			if i < 0 or i >= p.spells.size():
 				return "Magia inválida."
+			if world.combat != null:
+				return world.combat.player_cast(i, maxi(0, _arg(args, 1, "1").to_int() - 1))
 			var target: Actor = p
 			if args.size() > 1:
 				var npc: Variant = _npc(args[1], false)
@@ -339,26 +524,117 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 				if not world.in_spell_reach(p.spells[i], npc):
 					return "%s está fora do alcance da magia. Use: ir %d" % [npc.name, npc.id]
 				target = npc
+			# Magia nociva contra alguém começa um combate (e tem as consequências sociais dele)
+			if target != p and world.is_harmful(p.spells[i]):
+				var started := world.begin_attack(target)
+				if world.combat == null:
+					return started
+				return started + "\n" + world.combat.player_cast(i, 0)
 			return _ok(world.cast(p.spells[i], target), "Magia lançada.")
-		"predios": return _list(&"BuildingDef")
-		"base": return world.base.render()
+		"predios": return _buildings_text()
+		"base": return _base_text()
 		"construir":
 			if args.size() < 3:
 				return "Uso: construir <id> <x> <y> [girar]"
-			return world.build(StringName(first), args[1].to_int(), args[2].to_int(), _arg(args, 3) == "girar")
+			var result := world.build(StringName(first), args[1].to_int(), args[2].to_int(), _arg(args, 3) == "girar")
+			if result.begins_with("Construção concluída"):
+				p.note(&"build")
+			return result
 		"demolir":
 			var removed := world.base.remove_at(Vector2i(first.to_int(), _arg(args, 1).to_int()))
 			return "Demolido." if removed else "Nada ali."
-		"salvar": return save_game()
+		# --- animais e plantas ---
+		"animais": return Ranch.new(world).list()
+		"observar": return Ranch.new(world).observe(first.to_int() - 1)
+		"cacar", "caçar": return Ranch.new(world).hunt(first.to_int() - 1)
+		"capturar": return Ranch.new(world).capture(first.to_int() - 1, _item(_arg(args, 1)))
+		"domesticar": return Ranch.new(world).domesticate(_idx(first), _item(_arg(args, 1)))
+		"abater": return Ranch.new(world).slaughter(_idx(first))
+		"soltar": return Ranch.new(world).release(_idx(first))
+		"plantas": return Farming.new(world).list()
+		"plantar":
+			var item := _item(first)
+			return Farming.new(world).plant(item) if item else "Item inválido."
+		"colher": return Farming.new(world).harvest(first.to_int() - 1)
+		"cruzar":
+			match first:
+				"animal": return Ranch.new(world).breed(_idx(_arg(args, 1)), _idx(_arg(args, 2)), _arg(args, 3))
+				"planta": return Farming.new(world).cross(_arg(args, 1).to_int() - 1, _arg(args, 2).to_int() - 1, _arg(args, 3))
+			return "Uso: cruzar animal c<a> c<b> [atributo] | cruzar planta <a> <b> [atributo]"
+		# --- evolução ---
+		"habilidades": return _skills_text()
+		"escolher":
+			if p.skill_offers.is_empty():
+				return "Nenhuma escolha pendente."
+			var options: Array = p.skill_offers[0].options
+			var n := first.to_int() - 1
+			if n < 0 or n >= options.size():
+				return "Escolha de 1 a %d." % options.size()
+			Progression.learn_skill(p, options[n])
+			p.skill_offers.remove_at(0)
+			return "Você aprende " + Progression.describe_skill(options[n], db)
+		"treinar":
+			var teaching := Teaching.new(world)
+			if Progression.STEPS.has(first):
+				return teaching.train_self(first)
+			var npc: Variant = _npc(first)
+			if npc is String:
+				return npc if first.is_valid_int() else teaching.train_self(first)
+			return teaching.train_with(npc, _arg(args, 1))
+		"aprender":
+			var npc: Variant = _npc(first, false)
+			if npc is String:
+				return npc
+			if not npc.captive and not world.can_reach(npc):
+				return "%s está longe. Use: ir %d" % [npc.name, npc.id]
+			var teaching := Teaching.new(world)
+			return teaching.learn(npc, _arg(args, 1).to_int() - 1) if args.size() > 1 else teaching.skills_text(npc)
+		"prisioneiros":
+			var jail := world.prisoners()
+			return "Nenhum prisioneiro." if jail.is_empty() else "\n".join(PackedStringArray(jail.map(_summary)))
+		"libertar":
+			var npc: Variant = _npc(first, false)
+			return npc if npc is String else world.release(npc)
+		"salvar":
+			var overwrite := args.size() > 0 and args[args.size() - 1] == "sobrescrever"
+			var name := " ".join(args.slice(0, args.size() - (1 if overwrite else 0)))
+			return save_game(name, overwrite)
 		"ia": return ai.configure(first, _arg(args, 1), _arg(args, 2))
 	return "Comando desconhecido. Digite 'ajuda'."
 
-func save_game() -> String:
+func _explore(args: PackedStringArray) -> String:
+	var ex := Exploration.new(world)
+	match _arg(args, 0):
+		"aleatorio", "aleatório": return ex.random()
+		"conhecida", "conhecido": return ex.known(_arg(args, 1).to_int())
+		"pessoas": return ex.people()
+		"inimigos":
+			var kind := _arg(args, 1)
+			if kind == "":
+				return ex.enemy_types_text() + "\n  (use: explorar inimigos aleatorio | explorar inimigos <tipo>)"
+			if kind == "tipos":
+				return ex.enemy_types_text()
+			return ex.enemies(" ".join(args.slice(1)))
+	return Exploration.MENU
+
+
+## `slot` vazio regrava o slot atual; com nome, grava num slot novo (exige `overwrite` se já existir outro com esse nome).
+func save_game(slot := "", overwrite := false) -> String:
 	if creating:
 		return "Confirme o personagem antes de salvar."
-	DirAccess.make_dir_recursive_absolute(save_path.get_base_dir())
-	if SaveSystem.save(world, save_path) != OK:
+	if world.combat != null:
+		return "Não dá para salvar durante um combate."
+	var path := save_path
+	if slot != "":
+		path = SaveSystem.path_for(slot, _dir())
+		if path == "" or SaveSystem.slug(slot) == "":
+			return "Nome inválido."
+		if FileAccess.file_exists(path) and path != save_path and not overwrite:
+			return "Já existe um save '%s'. Para sobrescrever: salvar %s sobrescrever" % [slot, slot]
+	DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if SaveSystem.save(world, path, slot) != OK:
 		return "Falha ao salvar."
+	save_path = path
 	_saved_state = _state()
 	return "Salvo." + (" (A magia em criação não é salva.)" if builder else "")
 

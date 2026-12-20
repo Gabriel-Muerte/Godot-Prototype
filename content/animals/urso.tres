@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_qgta2"]
+
+[resource]
+script = ExtResource("1_qgta2")
+tags = Array[StringName]([&"carnivoro", &"territorial", &"solitario"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([&"veado", &"javali", &"capivara"])
+base_hp = 110
+base_damage = 16
+base_armor = 0
+size = 2.0
+drops = {
+"carne": [3, 5],
+"couro": [2, 3],
+"presa": [1, 2]
+}
+domesticable = false
+tame_difficulty = 1.0
+products = {}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"urso"
+display_name = "Urso"
+description = ""

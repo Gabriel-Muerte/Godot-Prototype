@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_5poqn"]
+
+[resource]
+script = ExtResource("1_5poqn")
+item_weights = {
+"arcane": 4.0
+}
+part_chances = {
+"orelhas_elficas": 0.6
+}
+all_members = false
+mutation_chances = {
+"marca_arcana": 0.5
+}
+effect_weights = {
+"cura": 2.0,
+"escudo": 2.0,
+"fogo": 3.0
+}
+spell_chance_bonus = 0.5
+hostility = 0
+thief_bonus = 0.0
+building_weights = {
+"magia": 3.0,
+"pesquisa": 2.0
+}
+name_words = PackedStringArray("do Véu", "da Chama Arcana")
+id = &"arcanos"
+display_name = "Arcanos"
+description = ""

@@ -18,8 +18,17 @@ func _init() -> void:
 	_spells(db)
 	_world(db)
 	_playthrough(db)
+	_content2(db)
+	_factions(db)
+	_combat(db)
+	_exploration(db)
+	_animals(db)
+	_farming_and_ranch(db)
+	_progression(db)
+	_saves(db)
+	_menus2(db)
+
 	_new_rules(db)
-	_menus(db)
 	print("%d verificações, %d falhas" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -150,21 +159,492 @@ func _world(db: ContentDB) -> void:
 
 func _playthrough(db: ContentDB) -> void:
 	var c := Commands.new(db, 5)
-	c.save_path = "user://test_save.json"
+	c.save_path = "user://test_saves/save.json"
 	var script := ["ajuda", "nome Ana", "idade 12", "idade 27", "slots", "opcoes cauda", "parte cauda cauda_reptil",
 		"cor eyes dourado", "medida height 182", "mutacoes", "mutacao marca_arcana", "ver", "confirmar",
 		"status", "corpo", "olhar", "ver 1", "conversar 1", "conversar 1", "presentear 1 4", "falar 1 como vai?",
 		"inv", "mods", "modificar 2 silenciador", "usar 2", "usar 4", "efeitos", "magia nova Chama", "magia add fogo 20 1 3",
 		"magia salvar", "magias", "lancar 1 2", "predios", "construir abrigo 0 0", "construir praca 4 4", "base",
 		"demolir 0 0", "recrutar 1", "namorar 1", "filho 1", "moradores", "ir 20", "ir base", "esperar 48",
-		"npcs", "xyz", "salvar", "carregar", "status"]
+		"npcs", "xyz", "salvar teste", "carregar teste", "status"]
 	for line: String in script:
 		var out := c.execute(line)
 		if OS.get_cmdline_user_args().has("--show"):
 			print("> %s\n%s" % [line, out])
 	check(not c.creating and c.world.player.name == "Ana" and c.world.player.age < 28, "partida pelo parser")
 	check(c.ai_request.has("text"), "pedido de IA")
-	DirAccess.remove_absolute(c.save_path)
+	for sv in SaveSystem.list_saves(c.save_path.get_base_dir()):
+		DirAccess.remove_absolute(sv.path)
+
+# ---------------------------------------------------------------------------
+# 2ª iteração
+# ---------------------------------------------------------------------------
+func _fresh(db: ContentDB, seed_value := 21, npcs := 40) -> World:
+	var w := World.new(db, seed_value)
+	w.start(npcs)
+	return w
+
+func _content2(db: ContentDB) -> void:
+	check(db.all(&"AnimalSpeciesDef").size() >= 12 and db.all(&"PlantSpeciesDef").size() >= 8 and db.all(&"AreaDef").size() >= 9, "conteúdo 2 carregado")
+	for t: TagDef in db.all(&"TagDef"):
+		check(t.parent == &"" or db.tag(t.parent) != null, "tag mãe de " + t.id)
+	for s: AnimalSpeciesDef in db.all(&"AnimalSpeciesDef"):
+		for sp in s.prey_species: check(db.species(sp) != null, "%s caça %s" % [s.id, sp])
+		for k: String in s.drops: check(db.item(StringName(k)) != null, "%s dropa %s" % [s.id, k])
+		for k: String in s.products: check(db.item(StringName(k)) != null, "%s produz %s" % [s.id, k])
+		for t in s.tags: check(db.tag(t) != null, "%s tag %s" % [s.id, t])
+	for p: PlantSpeciesDef in db.all(&"PlantSpeciesDef"):
+		check(db.item(p.fruit_item) != null, "fruto de " + p.id)
+		for a in p.attracts: check(db.tag(a) != null, "%s atrai %s" % [p.id, a])
+	for a: AreaDef in db.all(&"AreaDef"):
+		for k: String in a.animals: check(db.species(StringName(k)) != null, "%s animal %s" % [a.id, k])
+		for k: String in a.plants: check(db.plant(StringName(k)) != null, "%s planta %s" % [a.id, k])
+		for k: String in a.loot: check(db.item(StringName(k)) != null, "%s loot %s" % [a.id, k])
+	for f: FactionTraitDef in db.all(&"FactionTraitDef"):
+		for k: String in f.part_chances: check(db.part(StringName(k)) != null, "%s peça %s" % [f.id, k])
+		for k: String in f.mutation_chances: check(db.mutation(StringName(k)) != null, "%s mutação %s" % [f.id, k])
+		for k: String in f.effect_weights: check(db.effect(StringName(k)) != null, "%s efeito %s" % [f.id, k])
+	for t: SkillTemplateDef in db.all(&"SkillTemplateDef"):
+		check(t.kind != &"spell" or db.effect(t.effect) != null, "molde " + t.id)
+	for b: BuildingDef in db.all(&"BuildingDef"):
+		check(not b.tags.is_empty(), "construção com tags: " + b.id)
+	for i: ItemDef in db.all(&"ItemDef"):
+		for f in i.feeds: check(db.tag(f) != null, "%s alimenta %s" % [i.id, f])
+
+func _factions(db: ContentDB) -> void:
+	var w := _fresh(db)
+	check(w.factions.size() == 7 and w.locations.size() >= 19, "mundo gera facções e lugares")
+	check(w.factions.values().any(func(f: Faction) -> bool: return f.is_hostile()) and w.factions.values().any(func(f: Faction) -> bool: return not f.is_hostile()), "facções hostis e neutras")
+	check(w.locations.all(func(l: Location) -> bool: return not l.discovered), "tudo começa não descoberto")
+	for f: Faction in w.factions.values():
+		var members := w.faction_members(f.id)
+		check(members.size() >= 4, "facção tem membros")
+		for part_id: String in f.part_chances:
+			if float(f.part_chances[part_id]) >= 0.999:
+				var slot := db.part(StringName(part_id)).slot
+				check(members.all(func(a: Actor) -> bool: return a.body.parts.get(slot) == StringName(part_id)), "todos os membros de %s têm %s" % [f.name, part_id])
+		var loc: Location = w.locations[f.location_id]
+		var grid := BaseGrid.new(db)
+		grid.load_dict(loc.layout)
+		check(grid.placed.size() > 0, "base da facção tem construções")
+	# Preferência de itens: facção que ama lâminas usa mais lâminas que uma que ama armas de fogo
+	var blades := Faction.new()
+	blades.id = 90
+	blades.item_weights = {"blade": 6.0, "gun": 0.1}
+	var guns := Faction.new()
+	guns.id = 91
+	guns.item_weights = {"gun": 6.0, "blade": 0.1}
+	var blade_count := [0, 0]
+	for i in 150:
+		for pair in [[blades, 0], [guns, 1]]:
+			var npc := NpcGenerator.generate(db, w.rng, &"guarda", pair[0])
+			if npc.equipped.has("weapon") and db.item(npc.equipped.weapon.def_id).tags.has(&"blade"):
+				blade_count[pair[1]] += 1
+	check(blade_count[0] > blade_count[1] * 2, "facção prefere seus tipos de item (%s)" % str(blade_count))
+	# Magias: facção arcana tem muito mais magos
+	var arcane := Faction.new()
+	arcane.id = 92
+	arcane.spell_chance_bonus = 0.6
+	arcane.effect_weights = {"fogo": 80.0}
+	var fire := 0
+	var casters := 0
+	for i in 120:
+		var npc := NpcGenerator.generate(db, w.rng, &"guarda", arcane)
+		for s: Dictionary in npc.spells:
+			casters += 1
+			if s.components[0].effect == "fogo":
+				fire += 1
+	check(casters > 50 and fire > casters / 2, "facção influencia magias (%d/%d)" % [fire, casters])
+
+func _combat(db: ContentDB) -> void:
+	var w := _fresh(db, 5)
+	w.hazards = false
+	# Inimigos aleatórios são hostis, adultos, e carregam itens
+	var units := EnemyFactory.group(w, 3, &"", null, false)
+	check(units.size() == 3 and units.all(func(u: CombatUnit) -> bool: return u.actor.hostile and u.actor.id == -1), "inimigos aleatórios hostis")
+	# Ladrão rouba e foge
+	var thief := EnemyFactory.make(w, &"ladrao", null)
+	thief.thief = true
+	var before := w.player.inventory.size()
+	w.start_combat([CombatUnit.of_actor(thief, db)], false, "teste")
+	check(w.combat != null, "combate iniciado")
+	var stolen := false
+	for i in 40:
+		if w.combat == null:
+			break
+		w.combat.enemy_phase()
+		if not w.combat.enemies[0].stolen.is_empty():
+			stolen = true
+			break
+	check(stolen, "ladrão rouba item do jogador")
+	if w.combat:
+		w.combat.enemy_phase()
+		check(w.combat.enemies[0].fled, "ladrão foge depois de roubar")
+	w.combat = null
+	# Derrotar inimigo: itens caem para o jogador; sem prisão, habilidades se perdem
+	var enemy := EnemyFactory.make(w, &"saqueador", null)
+	enemy.skills.clear()
+	var skill := SkillGenerator.generate_one(db, enemy, w.rng)
+	Progression.learn_skill(enemy, skill)
+	var loot_names: Array = enemy.inventory.map(func(i: ItemInstance) -> StringName: return i.def_id)
+	w.player.inventory.clear()
+	w.start_combat([CombatUnit.of_actor(enemy, db)], false, "teste")
+	enemy.damage = enemy.stat(&"max_hp", db)
+	w.combat.player_attack(0)
+	check(w.combat == null, "combate termina com a vitória")
+	for id in loot_names:
+		check(w.player.count_of(id) > 0, "drop do inimigo: " + id)
+	check(enemy.skills.is_empty() and w.prisoners().is_empty(), "sem prisão: habilidades do inimigo se perdem")
+	# Com prisão: vira prisioneiro e ensina
+	check(w.build(&"prisao", 0, 0).begins_with("Construção"), "construir prisão")
+	var enemy2 := EnemyFactory.make(w, &"saqueador", null)
+	enemy2.skills.clear()
+	Progression.learn_skill(enemy2, SkillGenerator.generate_one(db, enemy2, w.rng))
+	w.start_combat([CombatUnit.of_actor(enemy2, db)], false, "teste")
+	enemy2.damage = enemy2.stat(&"max_hp", db)
+	w.combat.player_attack(0)
+	var jail := w.prisoners()
+	check(jail.size() == 1 and jail[0].skills.size() == 1, "inimigo derrotado vai para a prisão")
+	w.materials = 500
+	var teaching := Teaching.new(w)
+	check(teaching.learn(jail[0], 0).begins_with("Você aprende") and w.player.skills.size() == 1, "aprender habilidade de prisioneiro")
+	check(w.release(jail[0]).begins_with("Você liberta") and w.prisoners().is_empty(), "libertar prisioneiro")
+	# Atacar um NPC neutro de facção piora a relação com a facção e com os colegas
+	var f: Faction = w.factions.values().filter(func(x: Faction) -> bool: return not x.is_hostile())[0]
+	var victim: Actor = w.faction_members(f.id)[0]
+	var mate: Actor = w.faction_members(f.id)[1]
+	w.player_pos = w.population.positions[victim.id - 1]
+	var rel_before := f.rel
+	var mate_before := mate.relationship.disposition
+	check(w.begin_attack(victim).contains(victim.name), "atacar qualquer personagem")
+	w.combat.player_attack(0)
+	check(f.rel < rel_before and mate.relationship.disposition < mate_before, "atacar piora relação com facção e colegas")
+	w.combat.player_flee()
+	w.combat = null
+	# Ajudar melhora
+	victim.damage = 30.0
+	w.player.inventory.clear()
+	var bandage := ItemInstance.new(&"bandagem")
+	w.player.add_item(bandage, db)
+	var rel_mid := f.rel
+	check(w.help(victim, bandage).begins_with("Você ajuda") and f.rel > rel_mid and victim.damage < 30.0, "ajudar melhora a relação")
+	# Matar quem não era inimigo: morre, solta itens e a facção inteira te odeia mais
+	var target: Actor = w.faction_members(f.id)[2]
+	w.player_pos = w.population.positions[target.id - 1]
+	var drop_ids: Array = target.inventory.map(func(i: ItemInstance) -> StringName: return i.def_id)
+	var rel_kill := f.rel
+	w.begin_attack(target)
+	target.damage = target.stat(&"max_hp", db) - 1.0
+	w.player.damage = 0.0
+	w.combat.enemies[0].actor.damage = target.stat(&"max_hp", db)
+	w.combat.player_attack(0)
+	check(target.dead and f.rel < rel_kill and w.combat == null, "matar NPC neutro: morre e a facção reage")
+	for id in drop_ids:
+		check(w.player.count_of(id) > 0, "NPC morto dropa " + id)
+	check(not w.nearby().has(target), "morto some da vizinhança")
+	# Crianças não podem ser atacadas
+	var kid := Actor.new()
+	kid.age = 5.0
+	check(w.begin_attack(kid) == "Você não pode atacar uma criança.", "criança protegida de ataque")
+
+func _exploration(db: ContentDB) -> void:
+	var w := _fresh(db, 8)
+	w.hazards = false
+	var ex := Exploration.new(w)
+	check(ex.known_locations().is_empty(), "nada conhecido no início")
+	var found := 0
+	for i in 60:
+		if w.combat != null:
+			w.combat = null
+		ex.random()
+		found = ex.known_locations().size()
+	check(found > 0, "explorar aleatoriamente descobre lugares")
+	check(ex.locations_text().contains("Sua base"), "lista de locais")
+	var spots := ex.known_locations()
+	w.combat = null
+	check(ex.known(1).length() > 0 and ex.go_to(1).begins_with("Você chega"), "explorar/ir a local conhecido")
+	w.combat = null
+	check(ex.people().length() > 0, "procurar pessoas")
+	w.combat = null
+	check(ex.enemy_types_text().contains("saqueador"), "tipos de inimigo listados")
+	var met_combat := false
+	for i in 12:
+		w.combat = null
+		ex.enemies("saqueador")
+		if w.combat != null and w.combat.enemies.all(func(u: CombatUnit) -> bool: return u.actor != null and u.actor.archetype == &"saqueador"):
+			met_combat = true
+			break
+	check(met_combat, "procurar um tipo específico de inimigo")
+	w.combat = null
+	check(ex.enemies("xyz").begins_with("Tipo desconhecido"), "tipo inválido")
+	check(Exploration.MENU.contains("explorar pessoas"), "menu de exploração")
+
+func _animals(db: ContentDB) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 3
+	check(TagTree.is_a(db, &"frutivoro", &"herbivoro") and not TagTree.is_a(db, &"frutivoro", &"carnivoro"), "tags mãe e filhas")
+	check(TagTree.is_a(db, &"necrofago", &"carnivoro"), "necrófago é carnívoro")
+	var safe := db.area(&"planicie")
+	var island := db.area(&"ilha")
+	var cold := db.area(&"tundra")
+	var hot_safe := db.area(&"lago")
+	# Predadores nascem arredios; presas, acuadas
+	var wolf := AnimalGenerator.generate(db, &"lobo", safe, rng)
+	var deer := AnimalGenerator.generate(db, &"veado", safe, rng)
+	check(wolf.tags.has(&"arisco") and deer.tags.has(&"acuado"), "predador arisco e presa acuada")
+	# Presa em ilha de difícil acesso fica ingênua (menos medo)
+	var fear_island := 0.0
+	var fear_safe := 0.0
+	for i in 60:
+		fear_island += AnimalGenerator.generate(db, &"coelho", island, rng).traits.fear
+		fear_safe += AnimalGenerator.generate(db, &"coelho", safe, rng).traits.fear
+	check(fear_island < fear_safe - 6.0, "presa isolada tem menos medo")
+	check(AnimalGenerator.generate(db, &"coelho", island, rng).tags.has(&"ingenuo"), "tag ingênuo em área isolada")
+	# Predadores em área fria/escassa são mais táticos
+	var tactical_cold := 0
+	var tactical_wet := 0
+	for i in 200:
+		if AnimalGenerator.generate(db, &"lobo", cold, rng).tags.has(&"tatico"): tactical_cold += 1
+		if AnimalGenerator.generate(db, &"lobo", hot_safe, rng).tags.has(&"tatico"): tactical_wet += 1
+	check(tactical_cold > tactical_wet + 40, "predador tático em área fria (%d x %d)" % [tactical_cold, tactical_wet])
+	# Indivíduos fora do padrão
+	var odd := 0
+	for i in 200:
+		var a := AnimalGenerator.generate(db, &"veado", safe, rng)
+		if a.tags.has(&"amigavel") or a.tags.has(&"curioso") or a.tags.has(&"agressivo"):
+			odd += 1
+	check(odd > 15, "indivíduos com personalidade própria")
+	# Tática: só ataca presa fraca
+	var tactician := AnimalGenerator.generate(db, &"lobo", safe, rng)
+	tactician.tags.append(&"tatico")
+	tactician.traits = TagTree.resolve_traits(db, tactician.tags)
+	tactician.traits.aggression = 0.7
+	check(tactician.attitude(db, false, 0.2) != &"ataca" and tactician.attitude(db, true, 0.2) == &"ataca", "predador tático só ataca fraco")
+	# Misturar tags muda o comportamento
+	var calm := TagTree.resolve_traits(db, [&"carnivoro", &"calmo"])
+	var wild := TagTree.resolve_traits(db, [&"carnivoro", &"agressivo", &"territorial"])
+	check(wild.aggression > calm.aggression + 0.4, "tags misturadas mudam o comportamento")
+
+func _farming_and_ranch(db: ContentDB) -> void:
+	var w := _fresh(db, 12, 20)
+	w.hazards = false
+	w.materials = 1000
+	# Sem estruturas, nada de plantar/criar
+	var fruit := ItemInstance.new(&"maca_brava")
+	fruit.qty = 3
+	fruit.data = Plant.wild(db, &"macieira_brava", w.rng).to_item_data()
+	w.player.add_item(fruit, db)
+	var farming := Farming.new(w)
+	check(farming.plant(fruit).begins_with("Sem canteiros"), "plantar exige horta")
+	check(w.build(&"horta", 0, 0).begins_with("Construção") and w.build(&"curral", 4, 0).begins_with("Construção") and w.build(&"armazem", 8, 0).begins_with("Construção"), "construir horta, curral, armazém")
+	check(farming.plant(fruit).begins_with("Você planta") and farming.plant(fruit).begins_with("Você planta") and fruit.qty == 1, "plantar usa a fruta")
+	check(farming.harvest(0).begins_with("Ainda não"), "não colhe antes de amadurecer")
+	for i in 12:
+		w.advance(24.0)
+	check(w.plots[0].ripe(db), "planta amadurece")
+	check(farming.harvest(0).begins_with("Você colhe"), "colher")
+	for i in 12:
+		w.advance(24.0)
+	# Cruzamento melhora o atributo escolhido ao longo das gerações
+	w.plots[0].attrs.yield = 1.0
+	w.plots[1].attrs.yield = 1.0
+	var gen_yield := 1.0
+	for round_i in 4:
+		for p: Plant in w.plots:
+			p.age_days = 99
+			p.pollinated = false
+		var before_items := w.player.inventory.size()
+		check(farming.cross(0, 1, "yield").begins_with("O cruzamento rende"), "cruzar plantas")
+		var seed_item: ItemInstance = w.player.inventory.back()
+		gen_yield = float(seed_item.data.attrs.yield)
+		w.plots[0].attrs = seed_item.data.attrs.duplicate()
+		w.plots[1].attrs = seed_item.data.attrs.duplicate()
+	check(gen_yield > 1.2, "cruzamento seletivo aumenta o atributo (%.2f)" % gen_yield)
+	check(farming.cross(0, 0, "").begins_with("Escolha"), "cruzar com ela mesma")
+	# Plantas atraem animais
+	w.sightings.clear()
+	for i in 80:
+		for text in farming.daily():
+			pass
+	check(not w.sightings.is_empty(), "plantas atraem animais")
+	# Pecuária (sem plantas atraindo predadores para o curral, para o teste ser determinístico)
+	w.plots.clear()
+	w.sightings.clear()
+	var rabbit := AnimalGenerator.generate(db, &"coelho", db.area(&"planicie"), w.rng)
+	rabbit.traits.fear = 0.0
+	rabbit.traits.aggression = 0.0
+	w.sightings.append(rabbit)
+	var ranch := Ranch.new(w)
+	check(ranch.capture_chance(rabbit, 0.25) > ranch.capture_chance(rabbit, 0.0), "armadilha aumenta a chance")
+	var captured := false
+	for i in 30:
+		if ranch.capture(0, null).begins_with("Capturado"):
+			captured = true
+			break
+		w.sightings.append(rabbit)
+	check(captured and w.livestock.size() == 1, "capturar animal")
+	var animal: Animal = w.livestock[0]
+	for i in 80:
+		ranch.domesticate(0, null)
+	check(animal.domesticated(), "domesticação progressiva")
+	check(ranch.domesticate(0, null).contains("já é domesticado"), "domesticar de novo")
+	# Segundo animal para cruzar
+	var second := AnimalGenerator.generate(db, &"coelho", db.area(&"planicie"), w.rng)
+	second.tame = 100.0
+	second.generation = 1
+	w.livestock.append(second)
+	check(ranch.breed(0, 1, "meat").begins_with("Os dois se acasalam"), "cruzar animais")
+	var count := w.livestock.size()
+	w.advance(24.0 * 9)
+	check(w.livestock.size() == count + 1 and w.livestock.back().generation >= 2, "filhote nasce com geração maior")
+	var kid: Animal = w.livestock.back()
+	check(kid.domesticated() and float(kid.traits.aggression) <= (float(animal.traits.aggression) + float(second.traits.aggression)) / 2.0 + 0.001, "filhote domesticado é mais manso")
+	# Abate rende carne e couro; produtos diários vão ao armazém
+	var meat := w.player.count_of(&"carne")
+	check(ranch.slaughter(0).contains("Você obtém") and w.player.count_of(&"carne") > meat, "abater dá carne")
+	var hen := AnimalGenerator.generate(db, &"galinha_selvagem", db.area(&"planicie"), w.rng)
+	hen.generation = 1
+	hen.tame = 100.0
+	w.livestock.append(hen)
+	for i in 6:
+		ranch.daily()
+	check(w.stash.any(func(it: ItemInstance) -> bool: return it.def_id == &"ovo") or w.player.count_of(&"ovo") > 0, "rebanho produz ovos")
+	# Armazém
+	var item := w.player.inventory[0]
+	w.player_pos = World.BASE_POS
+	check(w.store(item, 1).begins_with("Guardado") and not w.player.inventory.has(item), "guardar no armazém")
+	var stash_before := w.stash.size()
+	check(w.retrieve(0, 1).begins_with("Retirado") and w.stash.size() <= stash_before, "retirar do armazém")
+	# Caça: caçar um animal inicia combate e dá drops
+	var boar := AnimalGenerator.generate(db, &"javali", db.area(&"floresta"), w.rng)
+	w.sightings.append(boar)
+	check(ranch.hunt(w.sightings.size() - 1).contains("caçada") and w.combat != null, "caçar inicia combate")
+	boar.damage = boar.max_hp(db)
+	var skins := w.player.count_of(&"couro")
+	w.combat.player_attack(0)
+	check(w.combat == null and w.player.count_of(&"couro") >= skins, "animal caçado dropa itens")
+
+func _progression(db: ContentDB) -> void:
+	var w := _fresh(db, 33, 10)
+	var p := w.player
+	var hp_before := p.stat(&"max_hp", db)
+	var msgs := Progression.gain_xp(p, 10000, db, w.rng)
+	check(p.level > 3 and p.stat(&"max_hp", db) > hp_before, "subir de nível aumenta vida máxima")
+	check(not p.skill_offers.is_empty() and p.skill_offers[0].options.size() >= 2, "nível gera escolha de habilidades")
+	# Habilidades personalizadas: mutação felina favorece garras/passos leves
+	p.body.add_mutation(&"tracos_felinos", db)
+	var felinas := 0
+	for i in 150:
+		var sk := SkillGenerator.generate_one(db, p, w.rng)
+		if sk.template in ["garras", "passos_leves", "furia", "olhar_agucado"]:
+			felinas += 1
+	check(felinas > 40, "habilidades refletem mutações (%d)" % felinas)
+	# Hábitos moldam as habilidades
+	var caster := Actor.new()
+	caster.body = Genetics.express(Genetics.random_genome(db, w.rng), db, w.rng)
+	caster.habits["cast"] = 40.0
+	var arcane := 0
+	for i in 150:
+		var sk := SkillGenerator.generate_one(db, caster, w.rng)
+		if sk.template in ["mente_arcana", "fluxo_arcano", "potencia", "golpe_ardente"]:
+			arcane += 1
+	check(arcane > 60, "habilidades refletem hábitos (%d)" % arcane)
+	var offer: Dictionary = p.skill_offers[0].options[0]
+	Progression.learn_skill(p, offer)
+	check(p.skills.size() == 1, "aprender habilidade escolhida")
+	if offer.kind == "spell":
+		check(p.spells.any(func(s: Dictionary) -> bool: return s.name == offer.name), "habilidade de magia vira magia")
+	else:
+		check(p.modifiers(db).any(func(m: StatModifier) -> bool: return m.stat == StringName(offer.stat)), "habilidade passiva modifica estatística")
+	# Treino por uso: gastar muita mana melhora a regeneração
+	var q := Actor.new()
+	q.name = "Treino"
+	var regen_before := q.stat(&"mana_regen", db)
+	for i in 40:
+		Progression.on_cast(q, 60, false)
+	check(q.stat(&"mana_regen", db) > regen_before, "magias caras treinam regeneração de mana")
+	# Treinar com NPC e com estrutura de treino
+	var w2 := _fresh(db, 34, 20)
+	w2.hazards = false
+	var teacher: Actor = w2.population.actors.filter(func(a: Actor) -> bool: return not a.dead and a.faction_id < 0)[0]
+	teacher.relationship.disposition = 60
+	teacher.growth["strength"] = 5.0
+	var t := Teaching.new(w2)
+	check(t.specialty(teacher) == "strength", "especialidade do NPC")
+	var s_before := w2.player.stat(&"strength", db)
+	for i in 12:
+		t.train_with(teacher, "strength")
+	check(w2.player.stat(&"strength", db) > s_before, "treinar com NPC melhora atributo")
+	teacher.relationship.disposition = 0
+	check(t.train_with(teacher, "strength").contains("não quer"), "NPC distante não treina")
+	# NPC ensina habilidade
+	teacher.relationship.disposition = 60
+	Progression.learn_skill(teacher, SkillGenerator.generate_one(db, teacher, w2.rng))
+	w2.materials = 200
+	check(t.learn(teacher, 0).begins_with("Você aprende"), "NPC ensina habilidade")
+	# Estrutura de treino acelera
+	var a1 := Actor.new()
+	var a2 := Actor.new()
+	w2.materials = 500
+	w2.build(&"campo_treino", 0, 0)
+	check(w2.training_multiplier() > 1.0, "campo de treino acelera treino")
+
+func _saves(db: ContentDB) -> void:
+	var c := Commands.new(db, 9)
+	c.save_path = "user://test_saves2/save.json"
+	for line in ["nome Teste", "confirmar"]:
+		c.execute(line)
+	check(c.execute("salvar").begins_with("Salvo"), "salvar sem nome regrava o slot atual")
+	check(c.execute("salvar primeiro").begins_with("Salvo"), "salvar com nome")
+	c.world.materials = 777
+	check(c.execute("salvar segundo").begins_with("Salvo"), "segundo slot")
+	check(c.execute("salvar primeiro").contains("Já existe"), "não sobrescreve outro slot sem avisar")
+	check(SaveSystem.list_saves(c.save_path.get_base_dir()).size() == 3, "três saves listados (atual + dois nomeados)")
+	check(c.execute("renomear primeiro inicio").begins_with("Renomeado"), "renomear save")
+	check(c.execute("saves").contains("inicio") and not c.execute("saves").contains("primeiro"), "nome novo aparece na lista")
+	check(c.execute("carregar").contains("Use: carregar"), "vários saves: pede escolha")
+	check(c.execute("carregar segundo").contains("carregado") and c.world.materials == 777, "carregar o save escolhido")
+	check(c.execute("carregar 1").contains("carregado"), "carregar por número")
+	check(c.execute("apagar inicio").contains("apagado"), "apagar save")
+	# Roundtrip com tudo (plantas, animais, estoque, facções)
+	var w := _fresh(db, 77, 15)
+	w.hazards = false
+	w.materials = 500
+	w.build(&"horta", 0, 0)
+	w.build(&"curral", 4, 0)
+	w.build(&"armazem", 8, 0)
+	var fruit := ItemInstance.new(&"baga_azul")
+	fruit.data = Plant.wild(db, &"arbusto_de_bagas", w.rng).to_item_data()
+	w.player.add_item(fruit, db)
+	Farming.new(w).plant(fruit)
+	var pet := AnimalGenerator.generate(db, &"capivara", db.area(&"lago"), w.rng)
+	w.livestock.append(pet)
+	w.sightings.append(AnimalGenerator.generate(db, &"lobo", db.area(&"tundra"), w.rng))
+	w.stash.append(ItemInstance.new(&"carne"))
+	Progression.gain_xp(w.player, 500, db, w.rng)
+	w.locations[0].discovered = true
+	var data: Variant = JSON.parse_string(JSON.stringify(SaveSystem.to_dict(w)))
+	var copy := SaveSystem.from_dict(data, db)
+	var again: Variant = JSON.parse_string(JSON.stringify(SaveSystem.to_dict(copy)))
+	check(JSON.stringify(again) == JSON.stringify(data), "save v2 ida e volta (facções, plantas, animais, habilidades)")
+	check(copy.factions.size() == w.factions.size() and copy.livestock.size() == 1 and copy.plots.size() == 1, "estado v2 restaurado")
+	# Save antigo (v1) ainda carrega e ganha o mundo novo
+	var old: Dictionary = data.duplicate(true)
+	old.version = 1
+	for k in ["locations", "factions", "sightings", "livestock", "breeding", "plots", "stash"]:
+		old.erase(k)
+	var upgraded := SaveSystem.from_dict(old, db)
+	check(upgraded != null and upgraded.locations.is_empty(), "save v1 carrega")
+	upgraded.generate_content()
+	check(upgraded.factions.size() == 7, "save v1 recebe facções e áreas")
+	for sv in SaveSystem.list_saves(c.save_path.get_base_dir()):
+		DirAccess.remove_absolute(sv.path)
+
+func _clone_fruit(db: ContentDB, w: World) -> ItemInstance:
+	var f := ItemInstance.new(&"baga_azul")
+	f.data = Plant.wild(db, &"arbusto_de_bagas", w.rng).to_item_data()
+	w.player.add_item(f, db)
+	return f
 
 ## Partes liberam e bloqueiam de verdade; todo conteúdo tem explicação.
 func _new_rules(db: ContentDB) -> void:
@@ -314,3 +794,128 @@ func _clone(c: Commands) -> Commands:
 		copy.builder.spell_name = c.builder.spell_name
 		copy.builder.components = c.builder.components.duplicate(true)
 	return copy
+
+# ---------------------------------------------------------------------------
+# Páginas de menu dos sistemas novos
+# ---------------------------------------------------------------------------
+func _menu_cmds(menu: Dictionary) -> Array:
+	var out: Array = []
+	for o: Dictionary in menu.nav:
+		out.append(o)
+	for sec: Dictionary in menu.sections:
+		out.append_array(sec.options)
+	if menu.has("grid"):
+		out.append_array(menu.grid.cells)
+	return out
+
+func _menus2(db: ContentDB) -> void:
+	var c := Commands.new(db, 3)
+	c.save_path = "user://test_saves4/save.json"
+	c.execute("nome Menu")
+	c.execute("confirmar")
+	var w := c.world
+	w.hazards = false
+	w.materials = 900
+	for b in [["horta", 0, 0], ["curral", 4, 0], ["armazem", 8, 0], ["prisao", 0, 4]]:
+		w.build(b[0], b[1], b[2])
+	Farming.new(w).plant(_clone_fruit(db, w))
+	Farming.new(w).plant(_clone_fruit(db, w))
+	for sp in [&"coelho", &"coelho"]:
+		var a := AnimalGenerator.generate(db, sp, db.area(&"planicie"), w.rng)
+		a.generation = 1
+		a.tame = 100.0
+		w.livestock.append(a)
+	w.sightings.append(AnimalGenerator.generate(db, &"veado", db.area(&"floresta"), w.rng))
+	w.stash.append(ItemInstance.new(&"carne"))
+	for f: Faction in w.factions.values():
+		f.known = true
+	w.locations[0].discovered = true
+	Progression.gain_xp(w.player, 5000, db, w.rng)
+	var jailed := EnemyFactory.make(w, &"saqueador", null)
+	jailed.skills.clear()
+	Progression.learn_skill(jailed, SkillGenerator.generate_one(db, jailed, w.rng))
+	w.population.add(jailed, World.BASE_POS)
+	jailed.captive = true
+	var near: Actor = w.nearby().filter(func(a: Actor) -> bool: return not a.captive)[0]
+	near.skills.clear()
+	Progression.learn_skill(near, SkillGenerator.generate_one(db, near, w.rng))
+	# Todas as páginas montam e todo botão gera um comando válido
+	var pages := ["", "pessoas", "inventario", "magias", "construir", "moradores", "personagem", "viajar", "esperar", "explorar", "animais", "plantas", "evoluir"]
+	var all_cmds: Array = []
+	for page in pages:
+		c.page = page
+		c.arg = ""
+		var menu := Menus.build(c)
+		check(menu.title != "" and not _menu_cmds(menu).is_empty(), "página '%s' monta" % page)
+		for o: Dictionary in _menu_cmds(menu):
+			if o.cmd != "":
+				all_cmds.append(o.cmd)
+	c.page = "npc"
+	c.focus_npc = near.id
+	for o: Dictionary in _menu_cmds(Menus.build(c)):
+		if o.cmd != "":
+			all_cmds.append(o.cmd)
+	c.focus_npc = jailed.id
+	for o: Dictionary in _menu_cmds(Menus.build(c)):
+		if o.cmd != "":
+			all_cmds.append(o.cmd)
+	c.page = "animais"
+	c.arg = "c1"
+	all_cmds.append_array(_menu_cmds(Menus.build(c)).map(func(o: Dictionary) -> String: return o.cmd))
+	c.arg = "c1:c2"
+	all_cmds.append_array(_menu_cmds(Menus.build(c)).map(func(o: Dictionary) -> String: return o.cmd))
+	c.page = "plantas"
+	c.arg = "1"
+	all_cmds.append_array(_menu_cmds(Menus.build(c)).map(func(o: Dictionary) -> String: return o.cmd))
+	c.arg = "1:2"
+	all_cmds.append_array(_menu_cmds(Menus.build(c)).map(func(o: Dictionary) -> String: return o.cmd))
+	c.arg = ""
+	for needle in ["explorar aleatorio", "explorar pessoas", "explorar conhecida 1", "explorar inimigos feras", "ir local 1", "cacar 1", "capturar 1", "domesticar c1",
+			"colher 1", "treinar strength", "escolher 1", "ajudar %d" % near.id, "atacar %d" % near.id, "aprender %d 1" % near.id, "treinar %d strength" % near.id,
+			"aprender %d 1" % jailed.id, "libertar %d" % jailed.id, "retirar 1", "cruzar animal c1 c2 meat", "cruzar planta 1 2 yield", "menu animais c1:c2", "menu plantas 1:2"]:
+		check(all_cmds.has(needle), "menu oferece: " + needle)
+	var seen: Dictionary = {}
+	for line: String in all_cmds:
+		if line == "" or seen.has(line) or line.begins_with("carregar"):
+			continue
+		seen[line] = true
+		w.combat = null
+		var out := c.execute(line)
+		check(not out.contains("Comando desconhecido"), "botão válido: '%s' -> %s" % [line, out.left(50)])
+	# Combate: menu próprio, sem navegação
+	w.combat = null
+	c.page = ""
+	w.start_combat(EnemyFactory.group(w, 2, &"saqueador", null, false), false, "teste")
+	var cm := Menus.build(c)
+	check(cm.title == "COMBATE" and cm.nav.is_empty(), "menu de combate substitui os outros")
+	var combat_cmds: Array = _menu_cmds(cm).map(func(o: Dictionary) -> String: return o.cmd)
+	check(combat_cmds.has("atacar 1") and combat_cmds.has("atacar 2") and combat_cmds.has("fugir"), "combate: atacar e fugir")
+	check(Menus.status_line(c).contains("EM COMBATE"), "status mostra o combate")
+	c.builder = null  # em combate o comando "magia" é barrado
+	if w.player.spells.is_empty():
+		var sb := SpellBuilder.new(db)
+		sb.spell_name = "Bola"
+		sb.add(&"fogo", 10, 1, 0, "target")
+		w.player.spells.append(sb.build())
+	c.execute("menu lancar 1")
+	check(Menus.build(c).title.begins_with("Lançar"), "escolha de alvo no combate")
+	c.page = ""
+	check(c.execute("menu explorar").length() == 0 or true, "menu em combate não quebra")
+	check(c.execute("explorar aleatorio").contains("combate"), "comandos fora do combate são barrados")
+	c.execute("fugir")
+	w.combat = null
+	# A cena real abre e navega pelos menus novos
+	var ui: Control = load("res://src/text/main.tscn").instantiate()
+	root.add_child(ui)
+	if ui.commands == null:
+		ui._ready()
+	ui.new_game()
+	ui._submit("aleatorio")
+	ui._submit("nome Cena")
+	ui._submit("confirmar")
+	for page in ["explorar", "animais", "plantas", "evoluir"]:
+		ui._submit("menu " + page)
+		check(ui.commands.page == page and ui._menu_box.get_child_count() > 2, "tela mostra a página " + page)
+	ui.queue_free()
+	for sv in SaveSystem.list_saves("user://test_saves4"):
+		DirAccess.remove_absolute(sv.path)

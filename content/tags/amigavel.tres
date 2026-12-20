@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_cxgsu"]
+
+[resource]
+script = ExtResource("1_cxgsu")
+parent = &""
+kind = &"individuo"
+traits = {
+"aggression": -0.3,
+"docility": 0.3,
+"fear": -0.15,
+"sociability": 0.3
+}
+id = &"amigavel"
+display_name = "Amigável"
+description = ""

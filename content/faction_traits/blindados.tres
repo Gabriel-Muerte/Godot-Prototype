@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_nrlik"]
+
+[resource]
+script = ExtResource("1_nrlik")
+item_weights = {
+"armor": 2.0,
+"heavy": 2.0,
+"light": 0.4,
+"metal": 3.0
+}
+part_chances = {}
+all_members = false
+mutation_chances = {}
+effect_weights = {}
+spell_chance_bonus = 0.0
+hostility = 5
+thief_bonus = 0.0
+building_weights = {
+"defesa": 3.0
+}
+name_words = PackedStringArray("do Escudo", "da Muralha de Ferro")
+id = &"blindados"
+display_name = "Blindados"
+description = ""

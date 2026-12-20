@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_7ll2m"]
+
+[resource]
+script = ExtResource("1_7ll2m")
+size = Vector2i(3, 2)
+material_cost = 25
+beds = 0
+restores = {}
+capacity = 4
+produces = {}
+symbol = "R"
+tags = Array[StringName]([&"pecuaria"])
+power = 0
+id = &"curral"
+display_name = "Curral"
+description = ""

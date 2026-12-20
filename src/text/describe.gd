@@ -4,7 +4,8 @@ class_name Describe extends RefCounted
 const STATS := {
 	"max_hp": "Vida máx.", "max_mana": "Mana máx.", "armor": "Armadura", "strength": "Força",
 	"speed": "Velocidade", "charisma": "Carisma", "damage": "Dano", "range": "Alcance",
-	"noise": "Ruído", "ammo": "Munição",
+	"noise": "Ruído", "ammo": "Munição", "spell_power": "Potência mágica", "mana_regen": "Regen. de mana",
+	"hp_regen": "Regen. de vida", "perception": "Percepção", "animal_handling": "Trato com animais", "green_thumb": "Mão verde",
 }
 const STAT_HELP := """O QUE CADA ATRIBUTO FAZ
 Vida: quanto dano você aguenta.
@@ -20,7 +21,8 @@ const SLOTS := {
 }
 const CHANNELS := {"skin": "Pele", "hair": "Cabelo", "eyes": "Olhos"}
 const SCHOOLS := {"destruicao": "Destruição", "restauracao": "Restauração", "alteracao": "Alteração", "ilusao": "Ilusão"}
-const CATEGORIES := {"weapon": "Arma", "armor": "Corpo", "head": "Cabeça", "boots": "Pés", "consumable": "Consumível", "gift": "Presente"}
+const CATEGORIES := {"weapon": "Arma", "armor": "Corpo", "head": "Cabeça", "boots": "Pés", "consumable": "Consumível", "gift": "Presente",
+	"material": "Material", "food": "Comida", "fruit": "Fruta/semente", "consumable_tool": "Ferramenta", "medical": "Médico"}
 const RANGES := {"self": "em mim", "touch": "toque", "target": "à distância"}
 const NEEDS := {"fome": "Fome", "descanso": "Descanso", "social": "Social"}
 
@@ -165,6 +167,12 @@ static func building(b: BuildingDef) -> String:
 		out.append("Moradores recuperam %s (até %d de cada vez)" % [label(NEEDS, need), b.capacity])
 	for resource: String in b.produces:
 		out.append("Produz %d %s por dia" % [int(b.produces[resource]), "materiais" if resource == "materials" else resource])
+	if not b.tags.is_empty():
+		out.append("Tags: " + ", ".join(PackedStringArray(b.tags.map(func(t: StringName) -> String: return String(t)))))
+	if b.capacity > 0 and b.restores.is_empty():
+		out.append("Capacidade: %d" % b.capacity)
+	if b.power > 0:
+		out.append("Defesa %d (reduz invasões e ataques de predadores)" % b.power)
 	if b.description:
 		out.insert(0, b.description)
 	return "\n".join(out)

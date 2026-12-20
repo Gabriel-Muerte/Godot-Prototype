@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillTemplateDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/skill_template_def.gd" id="1_wngwl"]
+
+[resource]
+script = ExtResource("1_wngwl")
+kind = &"passive"
+affinity = Array[StringName]([&"marca_arcana", &"asas_arcanas"])
+habit = &"cast"
+weight = 1.0
+stat = &"max_mana"
+percent = false
+base_value = 6.0
+per_tier = 4.0
+effect = &""
+base_magnitude = 8
+magnitude_per_tier = 4
+duration = 1
+area = 0
+spell_range = "target"
+names = PackedStringArray("Mente {adjf}", "Reservatório {adj}")
+id = &"mente_arcana"
+display_name = "Mente arcana"
+description = ""

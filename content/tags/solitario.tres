@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_2qego"]
+
+[resource]
+script = ExtResource("1_2qego")
+parent = &""
+kind = &"comportamento"
+traits = {
+"sociability": -0.3,
+"territory": 0.1
+}
+id = &"solitario"
+display_name = "Solitário"
+description = ""

@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="BuildingDef" format=3]
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_42xsr"]
 
@@ -6,10 +6,15 @@
 script = ExtResource("1_42xsr")
 size = Vector2i(2, 1)
 material_cost = 15
+beds = 0
 restores = {
 "fome": 10.0
 }
 capacity = 4
+produces = {}
 symbol = "C"
+tags = Array[StringName]([&"comida"])
+power = 0
 id = &"cozinha"
 display_name = "Cozinha"
+description = ""

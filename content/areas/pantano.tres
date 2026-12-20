@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_g51rr"]
+
+[resource]
+script = ExtResource("1_g51rr")
+tags = Array[StringName]([&"umido"])
+animals = {
+"capivara": 2,
+"hiena": 1,
+"javali": 1,
+"serpente": 3
+}
+plants = {
+"cogumelo_cinza": 3,
+"erva_curativa": 1,
+"junco": 2
+}
+danger = 0.4
+people_chance = 0.1
+water_scarcity = 0.0
+food_scarcity = 0.3
+predator_access = 1.0
+materials_min = 2
+materials_max = 8
+loot = {}
+name_pool = PackedStringArray("Lodoso", "das Brumas", "Fétido")
+id = &"pantano"
+display_name = "Pântano"
+description = ""

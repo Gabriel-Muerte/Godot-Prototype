@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillTemplateDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/skill_template_def.gd" id="1_n4jok"]
+
+[resource]
+script = ExtResource("1_n4jok")
+kind = &"passive"
+affinity = Array[StringName]([])
+habit = &"tame"
+weight = 1.0
+stat = &"animal_handling"
+percent = false
+base_value = 1.5
+per_tier = 0.8
+effect = &""
+base_magnitude = 8
+magnitude_per_tier = 4
+duration = 1
+area = 0
+spell_range = "target"
+names = PackedStringArray("Trato {adj} com Feras", "Mão {adjf} com Bichos")
+id = &"mestre_das_feras"
+display_name = "Mestre das feras"
+description = ""

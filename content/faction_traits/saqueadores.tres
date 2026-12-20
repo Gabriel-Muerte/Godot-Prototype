@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_s2ser"]
+
+[resource]
+script = ExtResource("1_s2ser")
+item_weights = {}
+part_chances = {}
+all_members = false
+mutation_chances = {}
+effect_weights = {}
+spell_chance_bonus = 0.0
+hostility = 25
+thief_bonus = 0.4
+building_weights = {
+"armazenamento": 2.0,
+"prisao": 2.0
+}
+name_words = PackedStringArray("da Rapina", "do Butim")
+id = &"saqueadores"
+display_name = "Saqueadores"
+description = ""

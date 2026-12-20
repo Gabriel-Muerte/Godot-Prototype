@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_fgwed"]
+
+[resource]
+script = ExtResource("1_fgwed")
+size = Vector2i(2, 2)
+material_cost = 45
+beds = 0
+restores = {}
+capacity = 0
+produces = {}
+symbol = "L"
+tags = Array[StringName]([&"pesquisa", &"magia"])
+power = 0
+id = &"laboratorio"
+display_name = "Laboratório"
+description = ""

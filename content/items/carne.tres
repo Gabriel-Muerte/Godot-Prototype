@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_xdd7n"]
+
+[resource]
+script = ExtResource("1_xdd7n")
+category = &"food"
+tags = Array[StringName]([&"meat"])
+base_stats = {}
+mod_slots = Array[StringName]([])
+value = 4
+grants_mutation = &""
+visual_layer = &""
+heal_amount = 8
+capture_bonus = 0.0
+feeds = Array[StringName]([&"carnivoro", &"onivoro"])
+body_required_tags = Array[StringName]([])
+body_forbidden_tags = Array[StringName]([])
+min_strength = 0
+id = &"carne"
+display_name = "Carne"
+description = "Carne crua. Alimenta predadores e cura um pouco se você comer."

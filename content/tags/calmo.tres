@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_ycbb3"]
+
+[resource]
+script = ExtResource("1_ycbb3")
+parent = &""
+kind = &"comportamento"
+traits = {
+"aggression": -0.25,
+"docility": 0.2,
+"fear": -0.1
+}
+id = &"calmo"
+display_name = "Calmo"
+description = ""

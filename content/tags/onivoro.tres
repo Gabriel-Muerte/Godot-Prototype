@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_kriqo"]
+
+[resource]
+script = ExtResource("1_kriqo")
+parent = &""
+kind = &"dieta"
+traits = {
+"aggression": 0.05,
+"curiosity": 0.1
+}
+id = &"onivoro"
+display_name = "Onívoro"
+description = ""

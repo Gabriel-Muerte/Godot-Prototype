@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_c07eq"]
+
+[resource]
+script = ExtResource("1_c07eq")
+parent = &"herbivoro"
+kind = &"dieta"
+traits = {
+"fear": 0.05
+}
+id = &"folivoro"
+display_name = "Folívoro"
+description = ""

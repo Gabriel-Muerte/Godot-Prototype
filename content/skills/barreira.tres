@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillTemplateDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/skill_template_def.gd" id="1_ip8r7"]
+
+[resource]
+script = ExtResource("1_ip8r7")
+kind = &"spell"
+affinity = Array[StringName]([])
+habit = &"hurt"
+weight = 1.0
+stat = &""
+percent = false
+base_value = 1.0
+per_tier = 0.5
+effect = &"escudo"
+base_magnitude = 8
+magnitude_per_tier = 3
+duration = 2
+area = 0
+spell_range = "self"
+names = PackedStringArray("Barreira {adjf}", "Égide {adjf}")
+id = &"barreira"
+display_name = "Barreira"
+description = ""

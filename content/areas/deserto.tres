@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_2hiwc"]
+
+[resource]
+script = ExtResource("1_2hiwc")
+tags = Array[StringName]([&"arido", &"quente"])
+animals = {
+"abutre": 2,
+"cabra_montes": 1,
+"hiena": 2,
+"raposa": 1,
+"serpente": 3
+}
+plants = {
+"cacto_figo": 4,
+"cogumelo_cinza": 1
+}
+danger = 0.35
+people_chance = 0.1
+water_scarcity = 0.85
+food_scarcity = 0.8
+predator_access = 0.9
+materials_min = 1
+materials_max = 5
+loot = {}
+name_pool = PackedStringArray("Rubro", "das Dunas", "de Sal", "Seco")
+id = &"deserto"
+display_name = "Deserto"
+description = ""

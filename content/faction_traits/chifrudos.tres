@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_y3kt7"]
+
+[resource]
+script = ExtResource("1_y3kt7")
+item_weights = {
+"axe": 1.5,
+"blunt": 2.0
+}
+part_chances = {
+"chifres_curtos": 0.3,
+"chifres_curvos": 0.6
+}
+all_members = false
+mutation_chances = {}
+effect_weights = {}
+spell_chance_bonus = 0.0
+hostility = 0
+thief_bonus = 0.0
+building_weights = {}
+name_words = PackedStringArray("dos Chifres", "do Touro Pálido")
+id = &"chifrudos"
+display_name = "Chifrudos"
+description = ""

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_dsfof"]
+
+[resource]
+script = ExtResource("1_dsfof")
+size = Vector2i(2, 2)
+material_cost = 20
+beds = 0
+restores = {}
+capacity = 10
+produces = {}
+symbol = "Z"
+tags = Array[StringName]([&"armazenamento"])
+power = 0
+id = &"armazem"
+display_name = "Armazém"
+description = ""

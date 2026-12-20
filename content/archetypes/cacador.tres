@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_tpv2d"]
+
+[resource]
+script = ExtResource("1_tpv2d")
+names = PackedStringArray("Tupã", "Aiko", "Bruno", "Ravena")
+item_pool = Array[StringName]([&"arco", &"lanca", &"peles"])
+spell_effect_pool = Array[StringName]([])
+spell_chance = 0.3
+mutation_pool = Array[StringName]([])
+mutation_chance = 0.15
+min_disposition = -10
+max_disposition = 20
+personality = "Paciente, lê rastros como livros."
+hostile = false
+thief_chance = 0.0
+habits = Array[StringName]([&"hunt", &"tame"])
+id = &"cacador"
+display_name = "Caçador"
+description = ""

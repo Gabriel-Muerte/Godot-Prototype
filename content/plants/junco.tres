@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/plant_species_def.gd" id="1_2a1da"]
+
+[resource]
+script = ExtResource("1_2a1da")
+tags = Array[StringName]([&"folhosa"])
+habitats = Array[StringName]([])
+fruit_item = &"junco"
+growth_days = 4
+base_yield = 4
+attracts = Array[StringName]([&"folivoro"])
+toxic_chance = 0.0
+attributes = {
+"growth": 1.0,
+"hardiness": 1.0,
+"quality": 1.0,
+"yield": 1.0
+}
+id = &"junco"
+display_name = "Junco"
+description = ""

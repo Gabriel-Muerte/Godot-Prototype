@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_4y2fg"]
+
+[resource]
+script = ExtResource("1_4y2fg")
+item_weights = {
+"blunt": 2.0,
+"gun": 0.1,
+"heavy": 0.3
+}
+part_chances = {}
+all_members = false
+mutation_chances = {}
+effect_weights = {}
+spell_chance_bonus = 0.0
+hostility = -30
+thief_bonus = 0.0
+building_weights = {
+"agricultura": 3.0,
+"comida": 2.0,
+"pecuaria": 2.0,
+"social": 2.0
+}
+name_words = PackedStringArray("da Colheita", "do Pão Partilhado")
+id = &"pacifistas"
+display_name = "Pacifistas"
+description = ""

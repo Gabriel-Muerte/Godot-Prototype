@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_ef6tc"]
+
+[resource]
+script = ExtResource("1_ef6tc")
+size = Vector2i(3, 2)
+material_cost = 20
+beds = 0
+restores = {}
+capacity = 4
+produces = {}
+symbol = "H"
+tags = Array[StringName]([&"agricultura", &"comida"])
+power = 0
+id = &"horta"
+display_name = "Horta"
+description = ""

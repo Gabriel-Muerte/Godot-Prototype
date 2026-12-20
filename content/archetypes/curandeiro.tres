@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_ly2dt"]
+
+[resource]
+script = ExtResource("1_ly2dt")
+names = PackedStringArray("Ananda", "Matias", "Selene")
+item_pool = Array[StringName]([&"cajado", &"manto_arcano"])
+spell_effect_pool = Array[StringName]([&"cura", &"escudo"])
+spell_chance = 1.0
+mutation_pool = Array[StringName]([])
+mutation_chance = 0.15
+min_disposition = 5
+max_disposition = 30
+personality = "Calmo e atento ao sofrimento alheio."
+hostile = false
+thief_chance = 0.0
+habits = Array[StringName]([&"heal", &"cast"])
+id = &"curandeiro"
+display_name = "Curandeiro"
+description = ""

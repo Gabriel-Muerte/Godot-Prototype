@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_rx02f"]
+
+[resource]
+script = ExtResource("1_rx02f")
+tags = Array[StringName]([&"frio"])
+animals = {
+"carneiro_selvagem": 2,
+"lobo": 3,
+"raposa": 2,
+"urso": 1
+}
+plants = {
+"arbusto_de_bagas": 1,
+"cogumelo_cinza": 1
+}
+danger = 0.35
+people_chance = 0.1
+water_scarcity = 0.5
+food_scarcity = 0.8
+predator_access = 1.0
+materials_min = 2
+materials_max = 8
+loot = {}
+name_pool = PackedStringArray("Branca", "do Silêncio", "Ventosa")
+id = &"tundra"
+display_name = "Tundra"
+description = ""

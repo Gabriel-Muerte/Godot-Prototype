@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_umvvv"]
+
+[resource]
+script = ExtResource("1_umvvv")
+tags = Array[StringName]([&"insetivoro", &"solitario", &"oportunista"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([&"coelho"])
+base_hp = 14
+base_damage = 8
+base_armor = 0
+size = 0.5
+drops = {
+"couro": [1, 1]
+}
+domesticable = false
+tame_difficulty = 1.0
+products = {}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"serpente"
+display_name = "Serpente"
+description = ""

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_ev3nn"]
+
+[resource]
+script = ExtResource("1_ev3nn")
+size = Vector2i(2, 2)
+material_cost = 40
+beds = 0
+restores = {}
+capacity = 0
+produces = {}
+symbol = "B"
+tags = Array[StringName]([&"treinamento", &"magia"])
+power = 0
+id = &"biblioteca"
+display_name = "Biblioteca arcana"
+description = ""

@@ -10,6 +10,9 @@ var db: ContentDB
 var actors: Array[Actor] = []
 var positions := PackedVector2Array()
 var targets := PackedVector2Array()
+## Membros de facção ficam perto de um ponto (a base); raio 0 = vagueia livremente
+var anchors := PackedVector2Array()
+var anchor_radius := PackedFloat32Array()
 var needs := PackedFloat32Array()   # [npc * need_count + n]
 var pending := PackedFloat32Array() # horas acumuladas desde a última atualização
 var lod := PackedByteArray()
@@ -29,11 +32,17 @@ func add(actor: Actor, pos: Vector2) -> void:
 	actors.append(actor)
 	positions.append(pos)
 	targets.append(pos)
+	anchors.append(pos)
+	anchor_radius.append(0.0)
 	pending.append(0.0)
 	lod.append(2)
 	for i in need_ids.size():
 		needs.append(80.0)
 	hash.update(actor.id, pos)
+
+func set_anchor(id: int, pos: Vector2, radius: float) -> void:
+	anchors[id - 1] = pos
+	anchor_radius[id - 1] = radius
 
 func get_actor(id: int) -> Actor:
 	return actors[id - 1] if id >= 1 and id <= actors.size() else null
@@ -41,7 +50,7 @@ func get_actor(id: int) -> Actor:
 func nearby(pos: Vector2, radius: float) -> Array[Actor]:
 	var out: Array[Actor] = []
 	for id in hash.query(pos, radius):
-		if positions[id - 1].distance_to(pos) <= radius:
+		if positions[id - 1].distance_to(pos) <= radius and not actors[id - 1].dead:
 			out.append(actors[id - 1])
 	out.sort_custom(func(a: Actor, b: Actor) -> bool: return positions[a.id - 1].distance_squared_to(pos) < positions[b.id - 1].distance_squared_to(pos))
 	return out
@@ -73,6 +82,8 @@ func step(hours: float, focus: Vector2, base_rates: Dictionary, rng: RandomNumbe
 		var dt := pending[i]
 		pending[i] = 0.0
 		var actor := actors[i]
+		if actor.dead:
+			continue
 		for n in count:
 			var k := i * count + n
 			var v := needs[k] - decay[n] * dt
@@ -83,9 +94,13 @@ func step(hours: float, focus: Vector2, base_rates: Dictionary, rng: RandomNumbe
 			needs[k] = clampf(v, 0.0, 100.0)
 		if not actor.effects.is_empty():
 			effects.tick(actor, dt)
-		if level < 2 and not actor.resident:
+		if level < 2 and not actor.resident and not actor.captive:
 			if positions[i].distance_squared_to(targets[i]) < 1.0:
-				targets[i] = (positions[i] + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8))).clampf(0.0, WORLD_SIZE)
+				if anchor_radius[i] > 0.0:
+					var r := anchor_radius[i]
+					targets[i] = (anchors[i] + Vector2(rng.randf_range(-r, r), rng.randf_range(-r, r))).clampf(0.0, WORLD_SIZE)
+				else:
+					targets[i] = (positions[i] + Vector2(rng.randf_range(-8, 8), rng.randf_range(-8, 8))).clampf(0.0, WORLD_SIZE)
 			positions[i] = positions[i].move_toward(targets[i], 4.0 * dt)
 			hash.update(i + 1, positions[i])
 

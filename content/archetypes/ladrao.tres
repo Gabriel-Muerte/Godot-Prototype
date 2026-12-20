@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_xdvm5"]
+
+[resource]
+script = ExtResource("1_xdvm5")
+names = PackedStringArray("Sombra", "Pardal", "Rato", "Nico Dedos", "Lúcia Leve")
+item_pool = Array[StringName]([&"faca", &"arco"])
+spell_effect_pool = Array[StringName]([])
+spell_chance = 0.3
+mutation_pool = Array[StringName]([])
+mutation_chance = 0.15
+min_disposition = -60
+max_disposition = -30
+personality = "Sorrateiro e oportunista."
+hostile = true
+thief_chance = 1.0
+habits = Array[StringName]([&"explore"])
+id = &"ladrao"
+display_name = "Ladrão"
+description = ""

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillTemplateDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/skill_template_def.gd" id="1_vr7bi"]
+
+[resource]
+script = ExtResource("1_vr7bi")
+kind = &"passive"
+affinity = Array[StringName]([&"tracos_felinos", &"felino"])
+habit = &"melee"
+weight = 1.0
+stat = &"strength"
+percent = false
+base_value = 1.0
+per_tier = 0.5
+effect = &""
+base_magnitude = 8
+magnitude_per_tier = 4
+duration = 1
+area = 0
+spell_range = "target"
+names = PackedStringArray("Garras {adjfp}", "Instinto Felino {adj}")
+id = &"garras"
+display_name = "Garras"
+description = ""

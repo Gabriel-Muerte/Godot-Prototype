@@ -8,6 +8,13 @@ class_name ItemDef extends GameDef
 ## Consumíveis mutagênicos (transformação externa, estilo CoC).
 @export var grants_mutation: StringName
 @export var visual_layer: StringName
+## Cura ao usar/comer (alimentos, bandagens)
+@export var heal_amount: int = 0
+## Bônus na chance de capturar/domesticar animais (armadilha, isca)
+@export var capture_bonus: float = 0.0
+## Tags de dieta que este item alimenta (carnivoro, frutivoro...)
+@export var feeds: Array[StringName] = []
+
 ## Requisitos do CORPO de quem equipa (tags de peças e mutações).
 @export var body_required_tags: Array[StringName] = []
 @export var body_forbidden_tags: Array[StringName] = []

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_a7row"]
+
+[resource]
+script = ExtResource("1_a7row")
+tags = Array[StringName]([&"carnivoro", &"oportunista", &"solitario"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([&"coelho", &"galinha_selvagem"])
+base_hp = 22
+base_damage = 5
+base_armor = 0
+size = 0.6
+drops = {
+"carne": [1, 1],
+"couro": [1, 1]
+}
+domesticable = true
+tame_difficulty = 2.0
+products = {}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"raposa"
+display_name = "Raposa"
+description = ""

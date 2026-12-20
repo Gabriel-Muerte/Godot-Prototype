@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_t2uda"]
+
+[resource]
+script = ExtResource("1_t2uda")
+parent = &""
+kind = &"temperamento"
+traits = {
+"aggression": 0.05,
+"fear": 0.3
+}
+id = &"acuado"
+display_name = "Acuado"
+description = ""

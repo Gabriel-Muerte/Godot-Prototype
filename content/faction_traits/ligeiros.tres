@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_akau5"]
+
+[resource]
+script = ExtResource("1_akau5")
+item_weights = {
+"bow": 3.0,
+"heavy": 0.4,
+"light": 2.0
+}
+part_chances = {
+"pernas_digitigradas": 0.7,
+"torso_esguio": 0.6
+}
+all_members = false
+mutation_chances = {}
+effect_weights = {}
+spell_chance_bonus = 0.0
+hostility = 0
+thief_bonus = 0.15
+building_weights = {}
+name_words = PackedStringArray("do Vento", "dos Passos Curtos")
+id = &"ligeiros"
+display_name = "Ligeiros"
+description = ""

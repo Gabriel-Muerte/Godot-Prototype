@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_hm8u4"]
+
+[resource]
+script = ExtResource("1_hm8u4")
+tags = Array[StringName]([&"onivoro", &"territorial"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([])
+base_hp = 55
+base_damage = 10
+base_armor = 0
+size = 1.2
+drops = {
+"carne": [2, 3],
+"couro": [1, 1],
+"presa": [1, 2]
+}
+domesticable = true
+tame_difficulty = 1.2
+products = {}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"javali"
+display_name = "Javali"
+description = ""

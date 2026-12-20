@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/plant_species_def.gd" id="1_qjp84"]
+
+[resource]
+script = ExtResource("1_qjp84")
+tags = Array[StringName]([&"tuberosa"])
+habitats = Array[StringName]([])
+fruit_item = &"raiz_doce"
+growth_days = 6
+base_yield = 3
+attracts = Array[StringName]([&"graminivoro", &"onivoro"])
+toxic_chance = 0.0
+attributes = {
+"growth": 1.0,
+"hardiness": 1.0,
+"quality": 1.0,
+"yield": 1.0
+}
+id = &"raiz_doce"
+display_name = "Raiz doce"
+description = ""

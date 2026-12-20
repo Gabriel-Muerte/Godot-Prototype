@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_kxgr6"]
+
+[resource]
+script = ExtResource("1_kxgr6")
+category = &"armor"
+tags = Array[StringName]([&"metal", &"heavy"])
+base_stats = {
+"armor": 6
+}
+mod_slots = Array[StringName]([])
+value = 70
+grants_mutation = &""
+visual_layer = &""
+heal_amount = 0
+capture_bonus = 0.0
+feeds = Array[StringName]([])
+body_required_tags = Array[StringName]([])
+body_forbidden_tags = Array[StringName]([])
+min_strength = 0
+id = &"cota_malha"
+display_name = "Cota de malha"
+description = "Anéis de aço: protege muito, mas pesa."

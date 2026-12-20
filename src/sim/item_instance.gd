@@ -2,6 +2,19 @@ class_name ItemInstance extends RefCounted
 
 var def_id: StringName
 var mods: Dictionary = {}   # slot -> id de ModDef
+## Itens empilháveis (materiais, comida, frutas) usam `qty`.
+var qty: int = 1
+## Dados livres do item (ex.: atributos de uma fruta plantável).
+var data: Dictionary = {}
+
+const STACKABLE: Array[StringName] = [&"material", &"food", &"fruit", &"consumable_tool", &"medical"]
+
+func stackable(db: ContentDB) -> bool:
+	var def := db.item(def_id)
+	return def != null and STACKABLE.has(def.category) and mods.is_empty()
+
+func can_stack_with(other: ItemInstance, db: ContentDB) -> bool:
+	return other != self and other.def_id == def_id and stackable(db) and other.stackable(db) and data == other.data
 
 func _init(id: StringName = &"") -> void:
 	def_id = id
@@ -82,7 +95,13 @@ func describe(db: ContentDB) -> String:
 	var parts: PackedStringArray = []
 	for key: String in db.item(def_id).base_stats:
 		parts.append("%s %.1f" % [key, stat(StringName(key), db)])
-	return "%s [%s]" % [full_name(db), ", ".join(parts)]
+	var label := "%s [%s]" % [full_name(db), ", ".join(parts)] if not parts.is_empty() else full_name(db)
+	if qty > 1:
+		label += " x%d" % qty
+	if data.has("plant"):
+		label += " (rend. %.2f, qual. %.2f%s)" % [float(data.attrs.get("yield", 1.0)), float(data.attrs.get("quality", 1.0)),
+			", TÓXICA" if float(data.get("toxicity", 0.0)) > 0.5 else ""]
+	return label
 
 func visual_layers(db: ContentDB) -> Array[StringName]:
 	var out: Array[StringName] = []
@@ -95,10 +114,12 @@ func visual_layers(db: ContentDB) -> Array[StringName]:
 	return out
 
 func to_dict() -> Dictionary:
-	return {"def": def_id, "mods": mods.duplicate()}
+	return {"def": def_id, "mods": mods.duplicate(), "qty": qty, "data": data.duplicate(true)}
 
 static func from_dict(d: Dictionary) -> ItemInstance:
 	var it := ItemInstance.new(StringName(d.def))
+	it.qty = int(d.get("qty", 1))
+	it.data = d.get("data", {}).duplicate(true)
 	for slot: String in d.mods:
 		it.mods[StringName(slot)] = StringName(d.mods[slot])
 	return it

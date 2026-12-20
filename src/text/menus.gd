@@ -4,7 +4,8 @@ class_name Menus extends RefCounted
 ## opção = {label, cmd, hint, reason}  (reason != "" deixa o botão desativado)
 
 const NAV := [["", "Base"], ["pessoas", "Pessoas"], ["inventario", "Inventário"], ["magias", "Magias"],
-	["construir", "Construir"], ["moradores", "Moradores"], ["personagem", "Personagem"], ["viajar", "Viajar"]]
+	["construir", "Construir"], ["moradores", "Moradores"], ["personagem", "Personagem"], ["viajar", "Viajar"],
+	["explorar", "Explorar"], ["animais", "Animais"], ["plantas", "Plantas"], ["evoluir", "Evoluir"]]
 const LOCK_REASON := "Salve ou cancele a magia primeiro."
 
 static func opt(label: String, cmd: String, hint := "", reason := "") -> Dictionary:
@@ -19,6 +20,9 @@ static func _menu(title: String, intro: String, sections: Array) -> Dictionary:
 static func build(c: Commands) -> Dictionary:
 	if c.creating:
 		return _creation(c)
+	# Em combate o menu é só de combate: nada de navegar pelo resto do jogo
+	if c.world.combat != null:
+		return _combat(c)
 	var menu: Dictionary
 	if c.builder:
 		menu = _spell_builder(c)
@@ -35,6 +39,10 @@ static func build(c: Commands) -> Dictionary:
 			"personagem": menu = _character(c)
 			"viajar": menu = _travel(c)
 			"esperar": menu = _wait(c)
+			"explorar": menu = _explore(c)
+			"animais": menu = _animals(c)
+			"plantas": menu = _plants(c)
+			"evoluir": menu = _grow(c)
 			_: menu = _home(c)
 	for entry: Array in NAV:
 		var label: String = entry[1]
@@ -50,8 +58,9 @@ static func status_line(c: Commands) -> String:
 		return "Criação de personagem"
 	var p := c.world.player
 	var db := c.db
-	return "%s · Dia %d, %02d:00 · %s · Vida %d/%d · Mana %d/%d · Materiais %d" % [p.name, c.world.day(), int(c.world.hours) % 24,
-		"Na base" if c.at_base() else "Fora da base", p.hp(db), p.stat(&"max_hp", db), p.mana(db), p.stat(&"max_mana", db), c.world.materials]
+	return "%s (nv %d) · Dia %d, %02d:00 · %s · Vida %d/%d · Mana %d/%d · Materiais %d%s" % [p.name, p.level, c.world.day(), int(c.world.hours) % 24,
+		"Na base" if c.at_base() else "Fora da base", p.hp(db), p.stat(&"max_hp", db), p.mana(db), p.stat(&"max_mana", db), c.world.materials,
+		" · ⚔ EM COMBATE" if c.world.combat != null else ""]
 
 static func _stats_text(a: Actor, db: ContentDB) -> String:
 	var out: PackedStringArray = []
@@ -169,6 +178,10 @@ static func _home(c: Commands) -> Dictionary:
 		opt("Construir na base", "menu construir", "Você tem %d materiais." % w.materials),
 		opt("Passar o tempo", "menu esperar", "Recupera vida e mana, avança dias."),
 		opt("Ver personagem", "menu personagem", "Atributos e corpo."),
+		opt("Explorar", "menu explorar", "Descobrir lugares, achar bichos, plantas, gente e inimigos."),
+		opt("Animais (%d no curral)" % w.livestock.size(), "menu animais", "Caçar, capturar, domesticar e criar."),
+		opt("Plantas (%d)" % w.plots.size(), "menu plantas", "Plantar, colher e cruzar."),
+		opt(("★ " if not w.player.skill_offers.is_empty() else "") + "Evoluir (nível %d)" % w.player.level, "menu evoluir", "Habilidades, treino e prisioneiros."),
 	]
 	if not c.at_base():
 		return _menu("Explorando", "Você está fora da base.", [
@@ -187,8 +200,10 @@ static func _check(done: bool) -> String:
 
 static func _npc_label(c: Commands, npc: Actor) -> String:
 	var arch := c.db.archetype(npc.archetype)
-	return "%s · %s, %d anos · confiança %d%s" % [npc.name, arch.display_name if arch else "nascido na base",
-		int(npc.age), npc.relationship.disposition, " · morador" if npc.resident else ""]
+	var f := c.world.faction_of(npc)
+	return "%s · %s, %d anos · confiança %d%s%s%s" % [npc.name, arch.display_name if arch else "nascido na base",
+		int(npc.age), npc.relationship.disposition, " · morador" if npc.resident else "",
+		" · %s (%s)" % [f.name, f.stance()] if f else "", " · PRISIONEIRO" if npc.captive else (" · hostil" if c.world.is_hostile(npc) else "")]
 
 static func _people(c: Commands) -> Dictionary:
 	var options: Array = []
@@ -234,8 +249,38 @@ static func _npc(c: Commands) -> Dictionary:
 		var def := db.item(item.def_id)
 		gifts.append(opt(item.full_name(db) + (" (equipado)" if p.equipped.values().has(item) else ""), "presentear %d %d" % [npc.id, i + 1],
 			"Valor %d%s" % [def.value, " · presente ideal" if def.category == &"gift" else ""], far))
+	actions.append(opt("Ajudar (curar/alimentar)", "ajudar %d" % npc.id, "Usa bandagem, comida ou uma magia de cura. Melhora a relação com ele e a facção.", far))
+	var training: Array = []
+	var learn: Array = []
+	var teaching := Teaching.new(w)
+	for stat: String in Progression.STEPS:
+		var why := far
+		if why == "" and rel < 20 and not npc.resident:
+			why = "Exige confiança 20 (atual %d)." % rel
+		training.append(opt("Treinar %s" % Progression.NAMES[stat], "treinar %d %s" % [npc.id, stat],
+			"4 h. Rende mais se for a especialidade dele." + (" Especialidade!" if teaching.specialty(npc) == stat else ""), why))
+	for i in npc.skills.size():
+		var sk: Dictionary = npc.skills[i]
+		var why := far
+		var cost := 10 * int(sk.tier)
+		if why == "" and rel < 30 and not npc.captive:
+			why = "Exige confiança 30 (atual %d)." % rel
+		elif why == "" and Progression.skill_known(p, sk):
+			why = "Você já conhece algo igual ou melhor."
+		elif why == "" and w.materials < cost and not npc.captive:
+			why = "Faltam materiais (%d)." % cost
+		learn.append(opt("Aprender: " + Progression.describe_skill(sk, db), "aprender %d %d" % [npc.id, i + 1], "6 h" + ("" if npc.captive else " e %d materiais" % cost), why))
+	var danger: Array = [opt("⚔ Atacar %s" % npc.name, "atacar %d" % npc.id,
+		"Começa um combate. Piora a relação com %s e com a facção dele; matar quem era pacífico pesa muito." % ("ele" if npc.is_adult() else "ele"),
+		far if far else ("" if npc.is_adult() else "Crianças não podem ser atacadas."))]
+	if npc.captive:
+		var jail: Array = [opt("Libertar", "libertar %d" % npc.id, "Ele vai embora sem rancor.")]
+		return _menu(npc.name, _npc_label(c, npc).trim_prefix(npc.name + " · "), [section("Prisioneiro", jail + learn,
+			"Prisioneiros ensinam sem exigir confiança nem materiais."), section("", [opt("← Encerrar", "voltar")])])
 	var menu := _menu(npc.name, _npc_label(c, npc).trim_prefix(npc.name + " · "), [section("Interagir", actions),
-		section("Dar um presente", gifts, "O item deixa de ser seu."), section("", [opt("← Encerrar", "voltar")])])
+		section("Treinar com " + npc.name, training, "Aumenta atributos com o uso. Um campo de treino na base acelera."),
+		section("Habilidades que ele ensina", learn, "" if learn else "Não tem nada para ensinar."),
+		section("Dar um presente", gifts, "O item deixa de ser seu."), section("Perigo", danger), section("", [opt("← Encerrar", "voltar")])])
 	menu.input = {"placeholder": "Diga algo a %s e aperte Enter" % npc.name, "prefix": "falar %d " % npc.id}
 	return menu
 
@@ -248,8 +293,14 @@ static func _inventory(c: Commands) -> Dictionary:
 		var stats := Describe.item_stats(db, item)
 		options.append(opt(item.full_name(db) + (" (equipado)" if p.equipped.values().has(item) else ""), "menu item %d" % (i + 1),
 			Describe.label(Describe.CATEGORIES, db.item(item.def_id).category) + (" · " + stats if stats else "")))
+	var stash: Array = []
+	for i in c.world.stash.size():
+		stash.append(opt(c.world.stash[i].full_name(db) + (" x%d" % c.world.stash[i].qty if c.world.stash[i].qty > 1 else ""), "retirar %d" % (i + 1),
+			"Traz para a mochila.", "" if c.world.at_base() else "Só na base."))
 	return _menu("Inventário", "Clique num item para ver o que pode fazer com ele.\nSua Força: %d" % p.stat(&"strength", db), [
-		section("Itens", options, "" if options else "Inventário vazio."), section("", [opt("← Voltar", "voltar")])])
+		section("Itens", options, "" if options else "Inventário vazio."),
+		section("Armazém %d/%d" % [c.world.stash.size(), c.world.stash_capacity()], stash, "" if c.world.stash_capacity() > 0 else "Construa um armazém para guardar itens a salvo de ladrões."),
+		section("", [opt("← Voltar", "voltar")])])
 
 static func _item(c: Commands) -> Dictionary:
 	var p := c.world.player
@@ -265,6 +316,19 @@ static func _item(c: Commands) -> Dictionary:
 		actions.append(opt("Equipar", "usar %d" % index, "Substitui o que estiver no mesmo lugar.", reason))
 	elif def.grants_mutation != &"":
 		actions.append(opt("Usar", "usar %d" % index, "A mudança é permanente.", p.body.mutation_block(def.grants_mutation, db)))
+	elif def.heal_amount > 0:
+		actions.append(opt("Usar (cura %d)" % def.heal_amount, "usar %d" % index, "Consome 1 unidade.",
+			"Esta fruta é tóxica; não coma." if float(item.data.get("toxicity", 0.0)) > 0.5 else ""))
+	if item.data.has("plant"):
+		var farm := Farming.new(c.world)
+		actions.append(opt("Plantar", "plantar %d" % index, "Rende frutos e dá para cruzar para melhorar atributos.",
+			"" if c.world.plots.size() < farm.capacity() else "Sem canteiro livre (construa uma horta)."))
+	var store_reason := ""
+	if not c.world.at_base():
+		store_reason = "Só na base."
+	elif c.world.stash_capacity() <= c.world.stash.size() and not item.stackable(db):
+		store_reason = "Armazém cheio ou inexistente (construa um armazém)."
+	actions.append(opt("Guardar no armazém", "guardar %d" % index, "Fica protegido de ladrões.", store_reason))
 	var sections: Array = [section("Ações", actions, "" if actions else "Este item serve como presente (menu de uma pessoa).")]
 	for slot in def.mod_slots:
 		var mods: Array = []
@@ -467,7 +531,11 @@ static func _character(c: Commands) -> Dictionary:
 	for e in p.effects:
 		var def := db.effect(StringName(e.id))
 		effects.append("%s (%d h restantes)" % [def.display_name if def else e.id, ceili(float(e.hours))])
-	return _menu("Personagem", "%s, %d anos\n%s\n\n%s" % [p.name, int(p.age), _stats_text(p, db), p.body.describe(db)], [
+	var skills: PackedStringArray = []
+	for sk in p.skills:
+		skills.append(Progression.describe_skill(sk, db))
+	return _menu("Personagem", "%s, %d anos · nível %d (xp %d/%d)\n%s\n\n%s" % [p.name, int(p.age), p.level, p.xp, Progression.xp_needed(p.level), _stats_text(p, db), p.body.describe(db)], [
+		section("Habilidades", [], "\n".join(skills) if not skills.is_empty() else "Nenhuma ainda."),
 		section("Seu corpo libera", [], free if free else "Nada especial."),
 		section("Seu corpo bloqueia", [], locked if locked else "Nada."),
 		section("Efeitos ativos", [], ", ".join(effects) if effects else "Nenhum."),
@@ -488,8 +556,19 @@ static func _travel(c: Commands) -> Dictionary:
 		count += 1
 		if count == 15:
 			break
+	var places: Array = []
+	var known := Exploration.new(w).known_locations()
+	for i in known.size():
+		var l := known[i]
+		var f: Faction = w.factions.get(l.faction_id)
+		places.append(opt("%s (%.1f h)" % [l.name, w.travel_hours(l.pos)], "ir local %d" % (i + 1),
+			"%s — %s" % [f.name, f.stance()] if f else c.db.area(l.area_id).display_name))
+	var known_factions: Array = w.factions.values().filter(func(f: Faction) -> bool: return f.known)
+	var faction_note := "\n".join(PackedStringArray(known_factions.map(func(f: Faction) -> String: return f.describe(c.db))))
 	return _menu("Viajar", "Velocidade %d. O tempo passa durante a viagem." % w.player.stat(&"speed", c.db), [
-		section("Destinos mais próximos", options), section("", [opt("← Voltar", "voltar")])])
+		section("Locais descobertos", places, "" if places else "Nenhum ainda. Use Explorar."),
+		section("Facções conhecidas", [], faction_note if faction_note else "Nenhuma ainda."),
+		section("Pessoas — destinos mais próximos", options), section("", [opt("← Voltar", "voltar")])])
 
 static func _wait(c: Commands) -> Dictionary:
 	var options: Array = []
@@ -497,3 +576,210 @@ static func _wait(c: Commands) -> Dictionary:
 		options.append(opt("Esperar %d h" % h, "esperar %d" % h))
 	return _menu("Passar o tempo", "Vida e mana se recuperam; oficinas produzem uma vez por dia.", [
 		section("Quanto tempo?", options), section("", [opt("← Voltar", "voltar")])])
+
+# ---------------------------------------------------------------- combate
+
+static func _combat(c: Commands) -> Dictionary:
+	var w := c.world
+	var p := w.player
+	var combat := w.combat
+	var living: Array = []
+	for i in combat.enemies.size():
+		if combat.enemies[i].alive():
+			living.append(i)
+	var intro := "Você: vida %d/%d · mana %d/%d · armadura %d\n" % [p.hp(c.db), p.stat(&"max_hp", c.db), p.mana(c.db), p.stat(&"max_mana", c.db), p.stat(&"armor", c.db)]
+	intro += combat.describe()
+	if not p.equipped.has("weapon"):
+		intro += "\n(Você está desarmado: equipe uma arma no Inventário depois do combate, ou use as magias.)"
+	# Escolha de alvo de uma magia
+	if c.page == "lancar" and c.focus_spell >= 0 and c.focus_spell < p.spells.size():
+		var spell: Dictionary = p.spells[c.focus_spell]
+		var targets: Array = []
+		for i in living:
+			targets.append(opt(combat.enemies[i].display_name(), "lancar %d %d" % [c.focus_spell + 1, i + 1]))
+		return _menu("Lançar: " + spell.name, _spell_summary(c, spell) + "\n\n" + intro, [section("Alvo", targets), section("", [opt("← Voltar", "voltar")])])
+	var attacks: Array = []
+	for i in living:
+		var u: CombatUnit = combat.enemies[i]
+		attacks.append(opt("%s · vida %d/%d" % [u.display_name(), int(u.hp()), int(u.max_hp())], "atacar %d" % (i + 1),
+			"Golpe corpo a corpo com a arma equipada."))
+	var spells: Array = []
+	for i in p.spells.size():
+		var cost := SpellBuilder.cost_of(p.spells[i], c.db)
+		spells.append(opt("%s (%d mana)" % [p.spells[i].name, cost], "menu lancar %d" % (i + 1), _spell_summary(c, p.spells[i]),
+			"" if p.mana(c.db) >= cost else "Mana insuficiente."))
+	var items: Array = []
+	for i in p.inventory.size():
+		var def := c.db.item(p.inventory[i].def_id)
+		if def.heal_amount > 0:
+			items.append(opt("%s%s" % [p.inventory[i].full_name(c.db), " x%d" % p.inventory[i].qty if p.inventory[i].qty > 1 else ""], "usar %d" % (i + 1),
+				"Cura %d de vida. Gasta a rodada." % def.heal_amount, "Tóxica." if float(p.inventory[i].data.get("toxicity", 0.0)) > 0.5 else ""))
+	return _menu("COMBATE", intro, [section("Atacar", attacks), section("Magias", spells, "" if spells else "Você não sabe nenhuma magia."),
+		section("Curar-se", items, "" if items else "Nada para usar."), section("Escapar", [opt("Fugir", "fugir", "Depende da sua Velocidade em relação à deles.")])])
+
+# ---------------------------------------------------------------- explorar
+
+static func _explore(c: Commands) -> Dictionary:
+	var w := c.world
+	var ex := Exploration.new(w)
+	var known := ex.known_locations()
+	var places: Array = []
+	for i in known.size():
+		var l := known[i]
+		var f: Faction = w.factions.get(l.faction_id)
+		var hint := "%s — %s. Explorar de novo pode achar mais coisas." % [f.name, f.stance()] if f else "%s. Pode ter bichos, plantas, ruínas e perigos." % c.db.area(l.area_id).display_name
+		places.append(opt("%s (%.1f h)" % [l.name, w.travel_hours(l.pos)], "explorar conhecida %d" % (i + 1), hint))
+	var enemies: Array = [opt("Inimigos aleatórios", "explorar inimigos aleatorio", "Pode vir com tag de facção."),
+		opt("Feras (predadores)", "explorar inimigos feras", "Animais perigosos; derrotá-los rende carne e couro.")]
+	for a: ArchetypeDef in EnemyFactory.hostile_archetypes(c.db):
+		enemies.append(opt(a.display_name, "explorar inimigos " + a.id, a.personality))
+	for f: Faction in w.factions.values():
+		if f.known:
+			enemies.append(opt("Facção: %s" % f.name, "explorar inimigos faccao %d" % f.id, f.describe(c.db)))
+	var left := w.locations.filter(func(l: Location) -> bool: return not l.discovered).size()
+	return _menu("Explorar", "Explorar gasta horas e traz riscos fora da base. Lugares por descobrir: %d.\nVocê está %s." % [left, "na base" if c.at_base() else "fora da base"], [
+		section("Descobrir", [opt("Explorar aleatoriamente", "explorar aleatorio", "Pode achar lugares novos, bichos, plantas, gente ou inimigos."),
+			opt("Procurar pessoas", "explorar pessoas", "Leva você até alguém.")]),
+		section("Lugares conhecidos", places, "" if places else "Nenhum ainda. Explore aleatoriamente para descobrir."),
+		section("Procurar inimigos", enemies, "Atacar quem não era hostil piora a relação com a facção."),
+		section("", [opt("← Voltar", "voltar")])])
+
+# ---------------------------------------------------------------- animais
+
+static func _animals(c: Commands) -> Dictionary:
+	var w := c.world
+	var db := c.db
+	var ranch := Ranch.new(w)
+	var p := w.player
+	var sections: Array = []
+	var space := ranch.capacity() - w.livestock.size() - w.breeding.size()
+	# Escolha do objetivo do cruzamento
+	if c.arg.contains(":"):
+		var pair := c.arg.split(":")
+		var attrs: Array = [["meat", "Mais carne"], ["hide", "Melhor couro"], ["docility", "Mais dócil"], ["fertility", "Mais fértil"], ["vigor", "Mais vigor"]]
+		var goals: Array = [opt("Sem objetivo", "cruzar animal %s %s" % [pair[0], pair[1]], "O filhote herda a média dos pais.")]
+		for a: Array in attrs:
+			goals.append(opt(a[1], "cruzar animal %s %s %s" % [pair[0], pair[1], a[0]], "Sobe esse atributo, com um pequeno custo nos outros."))
+		return _menu("Cruzar %s × %s" % [pair[0], pair[1]], "Cada geração em cativeiro fica mais mansa. O filhote nasce em %d dias." % (Ranch.BREED_DAYS), [
+			section("Objetivo", goals), section("", [opt("← Cancelar", "menu animais")])])
+	var seen: Array = []
+	for i in w.sightings.size():
+		var a: Animal = w.sightings[i]
+		var tools: Array = []
+		for j in p.inventory.size():
+			var def := db.item(p.inventory[j].def_id)
+			if def.capture_bonus > 0.0:
+				tools.append(opt("Capturar com %s" % def.display_name, "capturar %d %d" % [i + 1, j + 1], "+%d%% de chance. Consome 1." % int(def.capture_bonus * 100.0),
+					"" if space > 0 else "Sem espaço no curral."))
+		var actions: Array = [opt("Observar", "observar %d" % (i + 1), "Mostra temperamento e atributos."),
+			opt("Caçar", "cacar %d" % (i + 1), "Combate; rende carne, couro e outros itens."),
+			opt("Capturar (%d%%)" % int(ranch.capture_chance(a, 0.0) * 100.0), "capturar %d" % (i + 1), "Leva para o curral para domesticar.",
+				"" if space > 0 else "Sem espaço: construa um curral.")] + tools
+		sections.append(section("Avistado: " + a.display_name(db), actions, a.describe(db)))
+	var selected := c.arg if c.arg.begins_with("c") else ""
+	for i in w.livestock.size():
+		var a: Animal = w.livestock[i]
+		var key := "c%d" % (i + 1)
+		var def := db.species(a.species)
+		var food: Array = []
+		for j in p.inventory.size():
+			var item := p.inventory[j]
+			var feeds: bool = false
+			for f in db.item(item.def_id).feeds:
+				if TagTree.any_is_a(db, a.tags, f):
+					feeds = true
+			if feeds:
+				food.append(opt("Domesticar com %s" % item.full_name(db), "domesticar %s %d" % [key, j + 1], "Rende bem mais. Consome 1.",
+					"" if def.domesticable and not a.domesticated() else "Não se aplica."))
+		var actions: Array = [opt("Domesticar", "domesticar " + key, "1 h. Ações repetidas vão acalmando o animal.",
+			"" if def.domesticable and not a.domesticated() else ("Já é domesticado." if a.domesticated() else "Esta espécie não aceita domesticação."))] + food
+		if selected == "":
+			actions.append(opt("Escolher para cruzar", "menu animais " + key, "Depois escolha o parceiro.", "" if a.domesticated() else "Precisa estar domesticado."))
+		elif selected != key:
+			var mate_index := selected.trim_prefix("c").to_int() - 1
+			var mate: Animal = w.livestock[mate_index] if mate_index >= 0 and mate_index < w.livestock.size() else null
+			var why := "" if a.domesticated() and mate != null and mate.species == a.species else "Precisa ser domesticado e da mesma espécie."
+			actions.append(opt("Cruzar com %s" % selected, "menu animais %s:%s" % [selected, key], "", why))
+		else:
+			actions.append(opt("● Selecionado (clique para cancelar)", "menu animais"))
+		actions.append(opt("Abater", "abater " + key, "Rende carne e couro conforme os atributos."))
+		actions.append(opt("Soltar", "soltar " + key))
+		sections.append(section("%s %s" % [key, a.display_name(db)], actions, a.describe(db) + "\nAtributos: carne %.2f · couro %.2f · fertilidade %.2f · vigor %.2f" % [
+			a.attrs.get("meat", 1.0), a.attrs.get("hide", 1.0), a.attrs.get("fertility", 1.0), a.attrs.get("vigor", 1.0)]))
+		seen.append(key)
+	if sections.is_empty():
+		sections.append(section("", [], "Nenhum animal à vista nem no curral. Explore para avistar bichos; construa um curral para guardá-los."))
+	sections.append(section("", [opt("← Voltar", "voltar")]))
+	return _menu("Animais", "Curral %d/%d · filhotes a caminho: %d\nTemperamento depende da espécie, da área e do indivíduo; predadores são mais arredios e presas, acuadas." % [
+		w.livestock.size() + w.breeding.size(), ranch.capacity(), w.breeding.size()], sections)
+
+# ---------------------------------------------------------------- plantas
+
+static func _plants(c: Commands) -> Dictionary:
+	var w := c.world
+	var db := c.db
+	var farm := Farming.new(w)
+	var p := w.player
+	if c.arg.contains(":"):
+		var pair := c.arg.split(":")
+		var goals: Array = [opt("Sem objetivo", "cruzar planta %s %s" % [pair[0], pair[1]])]
+		for a: Array in [["yield", "Mais rendimento"], ["growth", "Cresce mais rápido"], ["hardiness", "Mais resistente"], ["quality", "Mais qualidade"], ["toxicidade", "Menos toxina"]]:
+			goals.append(opt(a[1], "cruzar planta %s %s %s" % [pair[0], pair[1], a[0]]))
+		return _menu("Cruzar plantas %s × %s" % [pair[0], pair[1]], "O cruzamento rende sementes (a própria fruta) com atributos misturados. Plante-as para melhorar a linhagem.", [
+			section("Objetivo", goals), section("", [opt("← Cancelar", "menu plantas")])])
+	var sections: Array = []
+	for i in w.plots.size():
+		var pl: Plant = w.plots[i]
+		var n := str(i + 1)
+		var ripe := pl.ripe(db)
+		var actions: Array = [opt("Colher", "colher " + n, "Rende frutos que também servem de semente.", "" if ripe else "Ainda não está madura.")]
+		if c.arg == "":
+			actions.append(opt("Escolher para cruzar", "menu plantas " + n, "Depois escolha outra da mesma espécie.", "" if ripe and not pl.pollinated else "Precisa estar madura e não cruzada neste ciclo."))
+		elif c.arg == n:
+			actions.append(opt("● Selecionada (clique para cancelar)", "menu plantas"))
+		else:
+			var other: Plant = w.plots[c.arg.to_int() - 1] if c.arg.is_valid_int() and c.arg.to_int() <= w.plots.size() else null
+			var why := "" if other != null and other.species == pl.species and ripe and not pl.pollinated else "Precisa ser da mesma espécie e estar madura."
+			actions.append(opt("Cruzar com %s" % c.arg, "menu plantas %s:%s" % [c.arg, n], "", why))
+		sections.append(section("%s. %s" % [n, db.plant(pl.species).display_name], actions, pl.describe(db)))
+	var seeds: Array = []
+	for j in p.inventory.size():
+		if p.inventory[j].data.has("plant"):
+			seeds.append(opt("Plantar %s" % p.inventory[j].describe(db), "plantar %d" % (j + 1), "Usa 1 unidade.",
+				"" if w.plots.size() < farm.capacity() else "Sem canteiro livre (construa uma horta)."))
+	sections.append(section("Para plantar", seeds, "" if seeds else "Frutas e raízes achadas exploração podem ser plantadas."))
+	sections.append(section("", [opt("← Voltar", "voltar")]))
+	return _menu("Plantas", "Canteiros %d/%d. Plantas atraem animais — e os predadores deles. Defesa na base protege o curral." % [w.plots.size(), farm.capacity()], sections)
+
+# ---------------------------------------------------------------- evoluir
+
+static func _grow(c: Commands) -> Dictionary:
+	var w := c.world
+	var db := c.db
+	var p := w.player
+	var sections: Array = []
+	if not p.skill_offers.is_empty():
+		var offer: Dictionary = p.skill_offers[0]
+		var picks: Array = []
+		for i in offer.options.size():
+			picks.append(opt(Progression.describe_skill(offer.options[i], db), "escolher %d" % (i + 1), "Gerada a partir das suas mutações, corpo e hábitos."))
+		sections.append(section("★ Escolha uma habilidade (nível %d)" % int(offer.level), picks))
+	var known: PackedStringArray = []
+	for sk in p.skills:
+		known.append(Progression.describe_skill(sk, db))
+	sections.append(section("Suas habilidades", [], "\n".join(known) if not known.is_empty() else "Nenhuma ainda. Subir de nível oferece opções."))
+	var train: Array = []
+	var mult := w.training_multiplier()
+	for stat: String in Progression.STEPS:
+		train.append(opt("Treinar %s" % Progression.NAMES[stat], "treinar " + stat, "4 h%s." % (" · treino acelerado pela base (x%.1f)" % mult if mult > 1.0 else "")))
+	sections.append(section("Treinar sozinho", train, "Também melhora usando: lutar treina força, gastar mana treina regeneração."))
+	var jail: Array = []
+	for npc in w.prisoners():
+		for i in npc.skills.size():
+			jail.append(opt("%s: %s" % [npc.name, Progression.describe_skill(npc.skills[i], db)], "aprender %d %d" % [npc.id, i + 1], "6 h, sem custo.",
+				"Você já conhece algo igual ou melhor." if Progression.skill_known(p, npc.skills[i]) else ""))
+		jail.append(opt("Libertar %s" % npc.name, "libertar %d" % npc.id))
+	sections.append(section("Prisioneiros (%d/%d celas)" % [w.prisoners().size(), w.base.capacity_of(&"prisao")], jail,
+		"Inimigos derrotados só são presos se houver cela livre; senão as habilidades deles se perdem." if jail.is_empty() else ""))
+	sections.append(section("", [opt("← Voltar", "voltar")]))
+	return _menu("Evoluir", "Nível %d · xp %d/%d" % [p.level, p.xp, Progression.xp_needed(p.level)], sections)

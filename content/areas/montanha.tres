@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_0x1ph"]
+
+[resource]
+script = ExtResource("1_0x1ph")
+tags = Array[StringName]([&"frio", &"montanha"])
+animals = {
+"abutre": 1,
+"cabra_montes": 4,
+"carneiro_selvagem": 1,
+"lobo": 2,
+"urso": 1
+}
+plants = {
+"cogumelo_cinza": 1,
+"erva_curativa": 1
+}
+danger = 0.35
+people_chance = 0.1
+water_scarcity = 0.5
+food_scarcity = 0.6
+predator_access = 0.5
+materials_min = 4
+materials_max = 10
+loot = {}
+name_pool = PackedStringArray("Gélida", "do Corvo", "Alta", "Cortante")
+id = &"montanha"
+display_name = "Montanha"
+description = ""

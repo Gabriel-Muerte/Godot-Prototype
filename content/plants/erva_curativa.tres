@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PlantSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/plant_species_def.gd" id="1_5rmx2"]
+
+[resource]
+script = ExtResource("1_5rmx2")
+tags = Array[StringName]([&"folhosa", &"medicinal"])
+habitats = Array[StringName]([])
+fruit_item = &"erva_curativa"
+growth_days = 5
+base_yield = 2
+attracts = Array[StringName]([&"folivoro"])
+toxic_chance = 0.0
+attributes = {
+"growth": 1.0,
+"hardiness": 1.0,
+"quality": 1.0,
+"yield": 1.0
+}
+id = &"erva_curativa"
+display_name = "Erva curativa"
+description = ""

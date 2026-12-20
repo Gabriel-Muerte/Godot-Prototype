@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_c3e57"]
+
+[resource]
+script = ExtResource("1_c3e57")
+category = &"consumable_tool"
+tags = Array[StringName]([&"trap"])
+base_stats = {}
+mod_slots = Array[StringName]([])
+value = 12
+grants_mutation = &""
+visual_layer = &""
+heal_amount = 0
+capture_bonus = 0.25
+feeds = Array[StringName]([])
+body_required_tags = Array[StringName]([])
+body_forbidden_tags = Array[StringName]([])
+min_strength = 0
+id = &"armadilha"
+display_name = "Armadilha"
+description = "Aumenta bastante a chance de capturar um animal. Consome 1."

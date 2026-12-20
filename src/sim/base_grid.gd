@@ -47,6 +47,46 @@ func defs() -> Array[BuildingDef]:
 			out.append(d)
 	return out
 
+## Quantas construções têm a tag.
+func count_tag(tag: StringName) -> int:
+	var n := 0
+	for d in defs():
+		if d.tags.has(tag):
+			n += 1
+	return n
+
+func has_tag(tag: StringName) -> bool:
+	return count_tag(tag) > 0
+
+## Soma da capacidade das construções com a tag (celas, canteiros, currais, espaço de armazém).
+func capacity_of(tag: StringName) -> int:
+	var n := 0
+	for d in defs():
+		if d.tags.has(tag):
+			n += d.capacity
+	return n
+
+## Soma da força de defesa.
+func defense_power() -> int:
+	var n := 0
+	for d in defs():
+		if d.tags.has(&"defesa"):
+			n += d.power
+	return n
+
+## Resumo de tags da base: "social x1, comida x2".
+func tag_summary() -> String:
+	var counts: Dictionary = {}
+	for d in defs():
+		for t in d.tags:
+			counts[String(t)] = int(counts.get(String(t), 0)) + 1
+	var parts: PackedStringArray = []
+	var keys := counts.keys()
+	keys.sort()
+	for k: String in keys:
+		parts.append("%s x%d" % [k, counts[k]])
+	return ", ".join(parts)
+
 func beds() -> int:
 	var n := 0
 	for d in defs():

@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_k4yq0"]
+
+[resource]
+script = ExtResource("1_k4yq0")
+tags = Array[StringName]([&"graminivoro"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([])
+base_hp = 8
+base_damage = 1
+base_armor = 0
+size = 0.4
+drops = {
+"carne": [1, 1],
+"pena": [1, 2]
+}
+domesticable = true
+tame_difficulty = 0.5
+products = {
+"ovo": 1
+}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"galinha_selvagem"
+display_name = "Galinha selvagem"
+description = ""

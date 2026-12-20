@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_75jo1"]
+
+[resource]
+script = ExtResource("1_75jo1")
+category = &"weapon"
+tags = Array[StringName]([&"blunt", &"melee"])
+base_stats = {
+"damage": 10,
+"speed": 9
+}
+mod_slots = Array[StringName]([])
+value = 12
+grants_mutation = &""
+visual_layer = &""
+heal_amount = 0
+capture_bonus = 0.0
+feeds = Array[StringName]([])
+body_required_tags = Array[StringName]([])
+body_forbidden_tags = Array[StringName]([])
+min_strength = 0
+id = &"clava"
+display_name = "Clava"
+description = "Simples e pesada. Não exige técnica."

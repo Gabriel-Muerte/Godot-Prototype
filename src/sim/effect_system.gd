@@ -28,7 +28,10 @@ func cast(caster: Actor, spell: Dictionary, target: Actor, area_targets: Array =
 	if caster.mana(db) < cost:
 		return "Mana insuficiente (%d necessária)." % cost
 	caster.mana_spent += cost
-	for c: Dictionary in spell.components:
+	var power := 1.0 + (caster.stat(&"spell_power", db) - 10.0) * 0.03
+	for original: Dictionary in spell.components:
+		var c: Dictionary = original.duplicate()
+		c["magnitude"] = maxi(1, roundi(float(c.magnitude) * power))
 		var e := db.effect(StringName(c.effect))
 		if e == null or not _handlers.has(e.handler):
 			continue

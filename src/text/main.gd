@@ -27,6 +27,8 @@ var _overlay_box: VBoxContainer
 var _shown := ""          # "" (jogando), "titulo", "pausa" ou "confirmar"
 var _last_menu := ""
 var _waiting_ai := false
+## Para onde o Esc/Voltar leva dentro das telas de saves
+var _overlay_back := Callable()
 
 func _ready() -> void:
 	Folders.ensure()
@@ -111,10 +113,17 @@ func new_game() -> void:
 	close_overlay()
 
 func load_game() -> void:
+	var saves := SaveSystem.list_saves(commands.save_path.get_base_dir())
+	if saves.size() > 1:
+		show_saves(show_pause if _shown == "pausa" else show_title)
+		return
+	_load_slot("")
+
+func _load_slot(slot: String) -> void:
 	if _waiting_ai:
 		_start_session()  # abandona a resposta de IA pendente
 	close_overlay()
-	_submit("carregar")
+	_submit("carregar " + slot if slot != "" else "carregar")
 
 func reload_mods() -> void:
 	db = ContentDB.create_default()
@@ -161,8 +170,10 @@ func show_pause(message := "") -> void:
 	var has_save := commands.has_save()
 	_open_overlay("pausa", "Pausa", message, [
 		["Continuar", close_overlay],
-		["Salvar" if not no_save else "Salvar (confirme o personagem antes)", _save_from_pause, no_save],
+		["Salvar (%s)" % commands.current_slot() if not no_save else "Salvar (confirme o personagem antes)", _save_from_pause, no_save],
+		["Salvar como…", show_save_as, no_save],
 		["Carregar", _guard.bind("Carregar descarta o que não foi salvo.", load_game), not has_save],
+		["Gerenciar saves (renomear, apagar)", show_saves.bind(show_pause, true), not has_save],
 		["Ir para o menu principal", _guard.bind("Você vai sair desta partida.", show_title)],
 		["Abrir pasta de mods", _open_folder.bind("mods", show_pause)],
 		["Abrir pasta de saves", _open_folder.bind("saves", show_pause)],
@@ -187,6 +198,74 @@ func _guard(warning: String, action: Callable) -> void:
 func _open_folder(key: String, then: Callable) -> void:
 	then.call(Folders.open(key))
 
+## Lista os saves: clicar carrega (ou, no modo gerenciar, abre as opções do save).
+func show_saves(back: Callable, manage := false) -> void:
+	_overlay_back = back
+	var saves := SaveSystem.list_saves(commands.save_path.get_base_dir())
+	var buttons: Array = []
+	for sv: Dictionary in saves:
+		var label := "%s  ·  %s, dia %d%s" % [sv.slot, sv.player, sv.day, "  (atual)" if sv.path == commands.save_path else ""]
+		if manage:
+			buttons.append([label, show_save_options.bind(sv, back)])
+		else:
+			buttons.append([label, _guard.bind("Carregar descarta o que não foi salvo.", _load_slot.bind(sv.slot)) if _shown == "pausa" else _load_slot.bind(sv.slot)])
+	if not manage:
+		buttons.append(["Gerenciar saves (renomear, apagar)", show_saves.bind(back, true)])
+	buttons.append(["← Voltar", back])
+	_open_overlay("saves", "Gerenciar saves" if manage else "Carregar jogo", "Escolha um save." if saves else "Nenhum save.", buttons)
+
+func show_save_options(sv: Dictionary, back: Callable) -> void:
+	_open_overlay("saves", sv.slot, "%s, dia %d" % [sv.player, sv.day], [
+		["Renomear", _ask_text.bind("Renomear save", "Novo nome para '%s':" % sv.slot, sv.slot, func(name: String) -> void:
+			var out := commands.execute("renomear %s %s" % [sv.slot, name])
+			_print(out)
+			show_saves(back, true), show_saves.bind(back, true))],
+		["Apagar", _open_overlay.bind("saves", "Apagar '%s'?" % sv.slot, "Isso não pode ser desfeito.", [
+			["Apagar mesmo", func() -> void:
+				_print(commands.execute("apagar %s" % sv.slot))
+				show_saves(back, true)],
+			["Voltar", show_save_options.bind(sv, back)]])],
+		["← Voltar", show_saves.bind(back, true)],
+	])
+
+func show_save_as() -> void:
+	_ask_text("Salvar como…", "Dê um nome ao save. Um nome já usado por outro save pede confirmação.", "", func(name: String) -> void:
+		var out := commands.save_game(name)
+		_print(out)
+		if out.begins_with("Já existe"):
+			_open_overlay("confirmar", "Sobrescrever '%s'?" % name, out, [
+				["Sobrescrever", func() -> void:
+					var again := commands.save_game(name, true)
+					_print(again)
+					show_pause(again)],
+				["Voltar", show_pause]])
+		else:
+			show_pause(out), show_pause)
+
+## Tela com um campo de texto. `on_ok` recebe o texto digitado.
+func _ask_text(title: String, text: String, initial: String, on_ok: Callable, on_cancel: Callable) -> void:
+	_overlay_back = on_cancel
+	_open_overlay("texto", title, text, [])
+	var field := LineEdit.new()
+	field.text = initial
+	field.select_all_on_focus = true
+	field.text_submitted.connect(func(value: String) -> void:
+		if value.strip_edges() != "":
+			on_ok.call(value.strip_edges()), CONNECT_DEFERRED)
+	_overlay_box.add_child(field)
+	var row := HBoxContainer.new()
+	_overlay_box.add_child(row)
+	var ok := _button("OK", func() -> void:
+		if field.text.strip_edges() != "":
+			on_ok.call(field.text.strip_edges()))
+	ok.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(ok)
+	var cancel := _button("Cancelar", on_cancel)
+	cancel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(cancel)
+	if field.is_inside_tree():
+		field.grab_focus()
+
 ## `_input` (e não `_unhandled_input`) para o Esc funcionar com o cursor num campo de texto.
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not event.is_echo():
@@ -198,6 +277,11 @@ func _escape() -> void:
 		"": show_pause()
 		"pausa": close_overlay()
 		"confirmar": show_pause()
+		"saves", "texto":
+			if _overlay_back.is_valid():
+				_overlay_back.call()
+			else:
+				show_pause()
 
 func _notification(what: int) -> void:
 	# Fechar a janela passa pela mesma confirmação

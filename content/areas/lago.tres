@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_rsefe"]
+
+[resource]
+script = ExtResource("1_rsefe")
+tags = Array[StringName]([&"aquatico"])
+animals = {
+"capivara": 3,
+"galinha_selvagem": 2,
+"lobo": 0.5,
+"raposa": 1,
+"serpente": 1,
+"veado": 1
+}
+plants = {
+"arbusto_de_bagas": 1,
+"junco": 3,
+"raiz_doce": 1
+}
+danger = 0.1
+people_chance = 0.3
+water_scarcity = 0.0
+food_scarcity = 0.2
+predator_access = 1.0
+materials_min = 2
+materials_max = 8
+loot = {}
+name_pool = PackedStringArray("Espelhado", "da Garça", "Calmo", "Profundo")
+id = &"lago"
+display_name = "Lago"
+description = ""

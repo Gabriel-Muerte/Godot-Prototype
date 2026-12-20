@@ -1,0 +1,36 @@
+[gd_resource type="Resource" script_class="AreaDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/area_def.gd" id="1_pwfac"]
+
+[resource]
+script = ExtResource("1_pwfac")
+tags = Array[StringName]([&"temperado"])
+animals = {
+"abutre": 0.5,
+"capivara": 1,
+"carneiro_selvagem": 2,
+"coelho": 3,
+"galinha_selvagem": 2,
+"javali": 1,
+"lobo": 1,
+"raposa": 2,
+"veado": 2
+}
+plants = {
+"arbusto_de_bagas": 2,
+"junco": 1,
+"raiz_doce": 2,
+"trigo_selvagem": 3
+}
+danger = 0.2
+people_chance = 0.25
+water_scarcity = 0.2
+food_scarcity = 0.2
+predator_access = 1.0
+materials_min = 2
+materials_max = 6
+loot = {}
+name_pool = PackedStringArray("Aberta", "do Vento", "Dourada", "Larga")
+id = &"planicie"
+display_name = "Planície"
+description = ""

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_irmwc"]
+
+[resource]
+script = ExtResource("1_irmwc")
+names = PackedStringArray("Grimo", "Kessa", "Dorn", "Vask", "Mira Torta")
+item_pool = Array[StringName]([&"machado", &"clava", &"faca"])
+spell_effect_pool = Array[StringName]([])
+spell_chance = 0.3
+mutation_pool = Array[StringName]([])
+mutation_chance = 0.15
+min_disposition = -60
+max_disposition = -30
+personality = "Brutal, só pensa no que você carrega."
+hostile = true
+thief_chance = 0.5
+habits = Array[StringName]([&"melee"])
+id = &"saqueador"
+display_name = "Saqueador"
+description = ""

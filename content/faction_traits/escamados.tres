@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_uutty"]
+
+[resource]
+script = ExtResource("1_uutty")
+item_weights = {
+"scale": 4.0
+}
+part_chances = {
+"cauda_reptil": 1.0,
+"pele_escamas": 1.0
+}
+all_members = true
+mutation_chances = {}
+effect_weights = {}
+spell_chance_bonus = 0.0
+hostility = 0
+thief_bonus = 0.0
+building_weights = {}
+name_words = PackedStringArray("das Escamas", "do Sol Frio")
+id = &"escamados"
+display_name = "Escamados"
+description = ""

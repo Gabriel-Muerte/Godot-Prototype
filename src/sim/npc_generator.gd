@@ -1,8 +1,9 @@
 class_name NpcGenerator extends RefCounted
 ## Gera NPCs usando os mesmos sistemas do jogador (genes, mutações, mods, magias).
 
-static func generate(db: ContentDB, rng: RandomNumberGenerator, archetype_id: StringName = &"") -> Actor:
-	var list := db.all(&"ArchetypeDef")
+## `faction`: se informada, o NPC é membro dela. `level`: 0 = sorteia (1-4).
+static func generate(db: ContentDB, rng: RandomNumberGenerator, archetype_id: StringName = &"", faction: Faction = null, level := 0) -> Actor:
+	var list: Array = db.all(&"ArchetypeDef").filter(func(a: ArchetypeDef) -> bool: return not a.hostile)
 	var arch: ArchetypeDef = db.archetype(archetype_id) if archetype_id != &"" else list[rng.randi() % list.size()]
 	var npc := Actor.new()
 	npc.archetype = arch.id
@@ -19,6 +20,22 @@ static func generate(db: ContentDB, rng: RandomNumberGenerator, archetype_id: St
 		if not spell.is_empty():
 			npc.spells.append(spell)
 	npc.relationship.disposition = rng.randi_range(arch.min_disposition, arch.max_disposition)
+	npc.hostile = arch.hostile
+	npc.thief = rng.randf() < arch.thief_chance
+	if faction != null:
+		FactionGenerator.apply(db, rng, faction, npc)
+		if faction.is_hostile():
+			npc.hostile = true
+			npc.relationship.disposition = mini(npc.relationship.disposition, -20)
+		else:
+			npc.relationship.disposition += faction.rel / 4
+	# Nível e crescimento (mesmas regras do jogador, sem escolhas)
+	npc.level = level if level > 0 else rng.randi_range(1, 4)
+	for i in npc.level - 1:
+		for k: String in Progression.LEVEL_GROWTH:
+			npc.growth[k] = float(npc.growth.get(k, 0.0)) + float(Progression.LEVEL_GROWTH[k])
+	SkillGenerator.assign_to_npc(db, npc, rng)
+	FactionGenerator.give_extras(db, rng, npc)
 	return npc
 
 static func give_random_item(npc: Actor, item_id: StringName, db: ContentDB, rng: RandomNumberGenerator) -> void:
@@ -26,17 +43,22 @@ static func give_random_item(npc: Actor, item_id: StringName, db: ContentDB, rng
 	for m: ModDef in db.all(&"ModDef"):
 		if rng.randf() < 0.35 and not item.mods.has(m.slot):
 			item.attach(m.id, db)  # recusa sozinho se incompatível
-	npc.inventory.append(item)
+	npc.add_item(item, db)
 	var category := db.item(item_id).category
 	if npc.equip_block(item_id, db) == "":
 		npc.equipped[String(category)] = item
 
 static func random_spell(arch: ArchetypeDef, npc: Actor, db: ContentDB, rng: RandomNumberGenerator) -> Dictionary:
-	var effect := db.effect(arch.spell_effect_pool[rng.randi() % arch.spell_effect_pool.size()])
+	return spell_for(db.effect(arch.spell_effect_pool[rng.randi() % arch.spell_effect_pool.size()]), npc, rng, db)
+
+static func spell_for(effect: SpellEffectDef, npc: Actor, rng: RandomNumberGenerator, db: ContentDB) -> Dictionary:
+	if effect == null:
+		return {}
 	var builder := SpellBuilder.new(db)
 	builder.caster = npc
 	builder.spell_name = "%s de %s" % [effect.display_name, npc.name]
-	builder.add(effect.id, rng.randi_range(effect.min_magnitude, mini(effect.max_magnitude, 20)),
+	var error := builder.add(effect.id, rng.randi_range(effect.min_magnitude, mini(effect.max_magnitude, 20)),
 		rng.randi_range(1, effect.max_duration), rng.randi_range(0, effect.max_area),
 		"self" if effect.handler in [&"buff", &"regen", &"heal"] else "target")
-	return builder.build()
+	# Efeitos que exigem uma característica corporal que o NPC não tem são recusados
+	return builder.build() if error == "" else {}

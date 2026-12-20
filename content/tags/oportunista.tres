@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_kfd7m"]
+
+[resource]
+script = ExtResource("1_kfd7m")
+parent = &""
+kind = &"comportamento"
+traits = {
+"aggression": 0.05,
+"curiosity": 0.1,
+"tactics": 0.1
+}
+id = &"oportunista"
+display_name = "Oportunista"
+description = ""

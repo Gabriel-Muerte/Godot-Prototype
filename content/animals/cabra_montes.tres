@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_8bxjo"]
+
+[resource]
+script = ExtResource("1_8bxjo")
+tags = Array[StringName]([&"graminivoro", &"territorial"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([])
+base_hp = 35
+base_damage = 7
+base_armor = 0
+size = 1.0
+drops = {
+"carne": [1, 2],
+"couro": [1, 1]
+}
+domesticable = true
+tame_difficulty = 1.0
+products = {
+"leite": 1
+}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"cabra_montes"
+display_name = "Cabra-montesa"
+description = ""

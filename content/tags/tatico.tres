@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_uq06g"]
+
+[resource]
+script = ExtResource("1_uq06g")
+parent = &""
+kind = &"comportamento"
+traits = {
+"aggression": -0.05,
+"tactics": 0.6
+}
+id = &"tatico"
+display_name = "Tático"
+description = ""

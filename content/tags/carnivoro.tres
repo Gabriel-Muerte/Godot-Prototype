@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="TagDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/tag_def.gd" id="1_51b8d"]
+
+[resource]
+script = ExtResource("1_51b8d")
+parent = &""
+kind = &"dieta"
+traits = {
+"aggression": 0.25,
+"fear": -0.1,
+"tactics": 0.05
+}
+id = &"carnivoro"
+display_name = "Carnívoro"
+description = ""

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="AnimalSpeciesDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/animal_species_def.gd" id="1_vuy85"]
+
+[resource]
+script = ExtResource("1_vuy85")
+tags = Array[StringName]([&"necrofago", &"oportunista"])
+habitats = Array[StringName]([])
+prey_species = Array[StringName]([])
+base_hp = 18
+base_damage = 5
+base_armor = 0
+size = 0.7
+drops = {
+"carne": [1, 1],
+"pena": [1, 3]
+}
+domesticable = false
+tame_difficulty = 1.0
+products = {}
+attributes = {
+"docility": 1.0,
+"fertility": 1.0,
+"hide": 1.0,
+"meat": 1.0,
+"vigor": 1.0
+}
+id = &"abutre"
+display_name = "Abutre"
+description = ""

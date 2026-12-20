@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_au426"]
+
+[resource]
+script = ExtResource("1_au426")
+category = &"food"
+tags = Array[StringName]([&"milk"])
+base_stats = {}
+mod_slots = Array[StringName]([])
+value = 4
+grants_mutation = &""
+visual_layer = &""
+heal_amount = 6
+capture_bonus = 0.0
+feeds = Array[StringName]([])
+body_required_tags = Array[StringName]([])
+body_forbidden_tags = Array[StringName]([])
+min_strength = 0
+id = &"leite"
+display_name = "Leite"
+description = "Comida nutritiva, de cabras domesticadas."

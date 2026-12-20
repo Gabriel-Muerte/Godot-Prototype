@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1_b56kq")
 category = &"weapon"
-tags = Array[StringName]([&"bow"])
+tags = Array[StringName]([&"bow", &"ranged", &"light"])
 base_stats = {
 "damage": 12,
 "noise": 1,

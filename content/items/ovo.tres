@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="ItemDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/item_def.gd" id="1_pp8vq"]
+
+[resource]
+script = ExtResource("1_pp8vq")
+category = &"food"
+tags = Array[StringName]([&"egg"])
+base_stats = {}
+mod_slots = Array[StringName]([])
+value = 3
+grants_mutation = &""
+visual_layer = &""
+heal_amount = 5
+capture_bonus = 0.0
+feeds = Array[StringName]([&"onivoro", &"carnivoro"])
+body_required_tags = Array[StringName]([])
+body_forbidden_tags = Array[StringName]([])
+min_strength = 0
+id = &"ovo"
+display_name = "Ovo"
+description = "Comida simples, de galinhas domesticadas."

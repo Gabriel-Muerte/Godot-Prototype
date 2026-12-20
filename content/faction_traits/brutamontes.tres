@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="FactionTraitDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/faction_trait_def.gd" id="1_kog6g"]
+
+[resource]
+script = ExtResource("1_kog6g")
+item_weights = {
+"axe": 3.0,
+"blunt": 2.0,
+"heavy": 3.0
+}
+part_chances = {
+"torso_robusto": 0.8
+}
+all_members = false
+mutation_chances = {
+"musculatura_densa": 0.6
+}
+effect_weights = {}
+spell_chance_bonus = 0.0
+hostility = 5
+thief_bonus = 0.0
+building_weights = {}
+name_words = PackedStringArray("do Martelo", "da Montanha Viva")
+id = &"brutamontes"
+display_name = "Brutamontes"
+description = ""

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/building_def.gd" id="1_0xyy4"]
+
+[resource]
+script = ExtResource("1_0xyy4")
+size = Vector2i(3, 2)
+material_cost = 30
+beds = 0
+restores = {}
+capacity = 0
+produces = {}
+symbol = "T"
+tags = Array[StringName]([&"treinamento", &"defesa"])
+power = 1
+id = &"campo_treino"
+display_name = "Campo de treino"
+description = ""

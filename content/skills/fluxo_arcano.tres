@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillTemplateDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/skill_template_def.gd" id="1_xdm82"]
+
+[resource]
+script = ExtResource("1_xdm82")
+kind = &"passive"
+affinity = Array[StringName]([])
+habit = &"cast"
+weight = 1.0
+stat = &"mana_regen"
+percent = false
+base_value = 0.8
+per_tier = 0.4
+effect = &""
+base_magnitude = 8
+magnitude_per_tier = 4
+duration = 1
+area = 0
+spell_range = "target"
+names = PackedStringArray("Fluxo {adj}", "Maré Arcana {adjf}")
+id = &"fluxo_arcano"
+display_name = "Fluxo arcano"
+description = ""

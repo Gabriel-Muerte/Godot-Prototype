@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArchetypeDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/archetype_def.gd" id="1_2mfx1"]
+
+[resource]
+script = ExtResource("1_2mfx1")
+names = PackedStringArray("Zé", "Marta", "Olavo", "Cida")
+item_pool = Array[StringName]([&"clava", &"peles"])
+spell_effect_pool = Array[StringName]([])
+spell_chance = 0.3
+mutation_pool = Array[StringName]([])
+mutation_chance = 0.15
+min_disposition = 5
+max_disposition = 35
+personality = "Simples, generoso, fala de colheitas."
+hostile = false
+thief_chance = 0.0
+habits = Array[StringName]([&"farm", &"tame"])
+id = &"fazendeiro"
+display_name = "Fazendeiro"
+description = ""

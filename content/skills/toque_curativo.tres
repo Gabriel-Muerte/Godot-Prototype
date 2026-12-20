@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillTemplateDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/skill_template_def.gd" id="1_5cfd5"]
+
+[resource]
+script = ExtResource("1_5cfd5")
+kind = &"spell"
+affinity = Array[StringName]([])
+habit = &"heal"
+weight = 1.0
+stat = &""
+percent = false
+base_value = 1.0
+per_tier = 0.5
+effect = &"cura"
+base_magnitude = 12
+magnitude_per_tier = 6
+duration = 1
+area = 0
+spell_range = "touch"
+names = PackedStringArray("Toque {adj}", "Bênção {adjf}")
+id = &"toque_curativo"
+display_name = "Toque curativo"
+description = ""

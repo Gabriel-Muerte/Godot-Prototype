@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillTemplateDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/defs/skill_template_def.gd" id="1_m763u"]
+
+[resource]
+script = ExtResource("1_m763u")
+kind = &"passive"
+affinity = Array[StringName]([])
+habit = &"hurt"
+weight = 1.0
+stat = &"max_hp"
+percent = false
+base_value = 6.0
+per_tier = 4.0
+effect = &""
+base_magnitude = 8
+magnitude_per_tier = 4
+duration = 1
+area = 0
+spell_range = "target"
+names = PackedStringArray("Vigor {adj}", "Fôlego {adj}")
+id = &"vigor"
+display_name = "Vigor"
+description = ""
