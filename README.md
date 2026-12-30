@@ -3,7 +3,7 @@
 ## Rodar
 - Abra `project.godot` no Godot 4.7 e aperte **F5** (versão em texto). O menu à direita mostra o que dá para fazer; também é possível digitar comandos (`ajuda`).
   **Esc** abre a pausa (salvar, carregar, menu principal, pastas, sair).
-- Protótipo 2D: abra `src/view2d/map_view.tscn` e aperte **F6** (setas movem; 500 NPCs).
+- Protótipo 2D: abra `src/view2d/map_view.tscn` e aperte **F6** (setas movem; 500 NPCs, retrato do jogador e mapa ASCII conectado no canto).
 - Testes: `godot --headless --import` (só na primeira vez), depois `godot --headless -s res://tests/run_tests.gd`
 - Benchmark: `godot --headless -s res://tools/benchmark.gd`
 
@@ -69,7 +69,7 @@ o alvo é `Population.step`.
 
 ## 2D
 Peças, mods e itens já têm `visual_layer`/`z_order`. Coloque PNGs em `res://art/<camada>.png`
-e use `PaperDoll.show_actor(ator, db)`.
+e use `PaperDoll.show_actor(ator, db)`. Sem PNGs, o jogador usa o PaperDoll desenhado por código.
 
 ## 2ª iteração: o que existe agora
 Rode `godot --headless -s res://tools/build_content_2.gd` para (re)gerar o conteúdo novo
@@ -90,8 +90,10 @@ tipos de item (`item_weights`), de ter certas peças/mutações (`part_chances`/
 para **todos** os membros) e de ter certas magias (`effect_weights`). Tags de hostilidade opostas não se misturam.
 Alguns inimigos avulsos vêm com tag de facção; as bases das facções são geradas com construções escolhidas pelas tags.
 
-**Explorar** — `explorar` abre o menu: `aleatorio`, `conhecida <n>`, `pessoas`, `inimigos` (aleatório ou por tipo:
-arquétipo hostil, `feras` ou `faccao <id>`). `locais` lista o que você já descobriu; `ir local <n>` só viaja.
+**Explorar** — `explorar` abre o menu com mapa ASCII e conexões. `explorar aqui` revela locais vizinhos; só é possível
+viajar por caminhos conhecidos, e `ir local <n>` usa a rota conhecida mais curta. `explorar conhecida <n>` também
+explora o destino. `aleatorio`, `pessoas` e `inimigos` continuam disponíveis (inimigos por arquétipo, `feras` ou
+`faccao <id>`). `locais` lista os lugares descobertos.
 O mundo gera áreas (floresta, deserto, lago, ruínas, montanha, pântano, tundra, caverna, ilhota, planície) e bases de
 facção (neutras e hostis) que começam *não descobertas*.
 
@@ -100,8 +102,8 @@ facção (neutras e hostis) que começam *não descobertas*.
 Quem não é hostil se rende com pouca vida; matar um NPC pacífico pesa muito na facção.
 
 **Saves** — `salvar <nome>`, `saves`, `carregar [n|nome]`, `renomear <n|nome> <novo>`, `apagar`. `salvar` sem nome só
-regrava o slot atual; um nome já usado por outro slot exige `sobrescrever`. Saves da v1 ainda carregam
-(ganham áreas e facções ao carregar).
+regrava o slot atual; um nome já usado por outro slot exige `sobrescrever`. Saves das versões 1 e 2 ainda carregam
+(ganham áreas, facções e conexões ao carregar).
 
 **Base** — as construções têm *tags* (`social`, `comida`, `treinamento`, `defesa`, `armazenamento`, `agricultura`,
 `pecuaria`, `prisao`, `medicina`, `magia`, `pesquisa`, `descanso`, `producao`) e elas têm efeito: defesa reduz invasões e

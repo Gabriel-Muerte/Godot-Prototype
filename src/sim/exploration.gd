@@ -4,7 +4,8 @@ var w: World
 
 const MENU := """EXPLORAR
   explorar aleatorio          - vagar sem rumo (pode achar lugares, bichos, plantas, gente, problemas)
-  explorar conhecida <n>      - ir a um lugar descoberto e explorá-lo (veja 'locais')
+  explorar aqui               - explorar a área atual e procurar caminhos vizinhos
+  explorar conhecida <n>      - viajar por caminhos conhecidos e explorar (veja 'locais')
   explorar pessoas            - procurar gente
   explorar inimigos           - menu de busca por inimigos:
       explorar inimigos aleatorio | explorar inimigos <tipo> | explorar inimigos tipos
@@ -41,50 +42,95 @@ func locations_text() -> String:
 	return "\n".join(lines)
 
 func go_to(index: int) -> String:
-	if index == 0:
-		return "Você volta à base (%.1f h)." % w.travel(World.BASE_POS)
-	var known := known_locations()
-	if index < 1 or index > known.size():
-		return "Local inválido. Veja 'locais'."
-	var l := known[index - 1]
-	var spent := w.travel(l.pos)
-	return "Você chega a %s (%.1f h)." % [l.name, spent]
+	var destination_id := World.BASE_LOCATION_ID
+	if index != 0:
+		var known := known_locations()
+		if index < 1 or index > known.size():
+			return "Local inválido. Veja 'locais'."
+		destination_id = known[index - 1].id
+	if w.current_location_id == destination_id:
+		if destination_id == World.BASE_LOCATION_ID:
+			return "Você já está na base."
+		return "Você já está em %s." % w.locations[destination_id].name
+	var err := w.can_travel_to(destination_id)
+	if err == "":
+		return w.travel_to_location(destination_id)
+	var path := w.path_between(w.current_location_id, destination_id)
+	if path.is_empty():
+		return err + " (sem rota conhecida no mapa)."
+	var log: PackedStringArray = ["Rota: " + w.describe_path(path)]
+	for step_id in path:
+		log.append(w.travel_to_location(step_id))
+		if w.combat != null:
+			break
+	return "\n".join(log)
+
+## Explora o local atual (ou revela um vizinho a partir da base).
+func explore_here() -> String:
+	var loc := w.current_location()
+	if loc == null:
+		if not w.at_base():
+			return "Você está entre lugares conhecidos. Volte à base ou viaje para um local do mapa."
+		return _scout_from_base()
+	loc.explored += 1
+	w.player.note(&"explore")
+	w.advance(w.rng.randf_range(1.5, 3.0))
+	var area := w.db.area(loc.area_id)
+	var text := "Você explora %s...\n" % loc.name
+	var hidden_neighbors: Array[Location] = []
+	for neighbor_id in loc.neighbors:
+		if neighbor_id >= 0 and neighbor_id < w.locations.size() and not w.locations[neighbor_id].discovered:
+			hidden_neighbors.append(w.locations[neighbor_id])
+	if not hidden_neighbors.is_empty() and w.rng.randf() < 0.45:
+		var found: Location = hidden_neighbors[w.rng.randi() % hidden_neighbors.size()]
+		text += _discover_adjacent(found)
+	text += explore_area(area) if area else ""
+	return text
+
+func _scout_from_base() -> String:
+	w.advance(w.rng.randf_range(1.0, 2.5))
+	w.player.note(&"explore")
+	var hidden: Array[Location] = []
+	for loc in w.locations:
+		if loc.neighbors.has(World.BASE_LOCATION_ID) and not loc.discovered:
+			hidden.append(loc)
+	if not hidden.is_empty() and w.rng.randf() < 0.5:
+		return _discover_adjacent(hidden[w.rng.randi() % hidden.size()])
+	return "Você patrulha os arredores da base, mas não encontra um novo caminho."
+
+func _discover_adjacent(loc: Location) -> String:
+	loc.discovered = true
+	w.player.note(&"explore", 2.0)
+	var text := "Descoberta: caminho para %s!\n" % loc.name
+	if loc.kind == &"faction_base":
+		var faction: Faction = w.factions.get(loc.faction_id)
+		if faction:
+			faction.known = true
+			text += faction.describe(w.db) + "\n"
+	else:
+		var area := w.db.area(loc.area_id)
+		if area:
+			text += "Terreno: %s.\n" % area.display_name
+	var xp := w.give_xp(8)
+	if xp != "":
+		text += xp + "\n"
+	return text
 
 # --- explorar --------------------------------------------------------------
 
 func random() -> String:
 	var rng := w.rng
 	var roll := rng.randf()
-	var undiscovered := w.locations.filter(func(l: Location) -> bool: return not l.discovered)
-	if roll < 0.4 and not undiscovered.is_empty():
-		return _discover(undiscovered[rng.randi() % undiscovered.size()])
+	if roll < 0.4:
+		return explore_here()
 	if roll < 0.85:
-		var areas: Array = w.db.all(&"AreaDef")
-		var area: AreaDef = areas[rng.randi() % areas.size()]
+		var area := w.current_area()
 		w.advance(rng.randf_range(2.0, 4.0))
 		w.player.note(&"explore")
 		return "Você vaga por terras de %s...\n%s" % [area.display_name.to_lower(), explore_area(area)]
 	if roll < 0.93:
 		return people()
 	return enemies("")
-
-func _discover(l: Location) -> String:
-	var spent := w.travel(l.pos)
-	l.discovered = true
-	w.player.note(&"explore", 2.0)
-	var text := ""
-	if l.kind == &"faction_base":
-		var f: Faction = w.factions[l.faction_id]
-		f.known = true
-		text = "Descoberta: %s! (%.1f h)\n%s" % [l.name, spent, f.describe(w.db)]
-		text += "\nA base tem: %s" % _layout_tags(l)
-		if f.is_hostile() and w.rng.randf() < 0.6:
-			text += "\n" + _patrol_attack(f, l)
-	else:
-		text = "Descoberta: %s, %s (%.1f h)." % [l.name, w.db.area(l.area_id).display_name.to_lower(), spent]
-		text += "\n" + explore_area(w.db.area(l.area_id), l)
-	text += "\n" + w.give_xp(8)
-	return text.strip_edges()
 
 func _layout_tags(l: Location) -> String:
 	var grid := BaseGrid.new(w.db)
@@ -107,19 +153,23 @@ func known(index: int) -> String:
 	if index < 1 or index > list.size():
 		return "Local inválido. Veja 'locais'."
 	var l := list[index - 1]
-	var spent := w.travel(l.pos)
+	var route := go_to(index)
+	if w.current_location_id != l.id:
+		return route
+	if w.combat != null:
+		return route
 	l.explored += 1
 	w.player.note(&"explore")
 	if l.kind == &"faction_base":
 		var f: Faction = w.factions[l.faction_id]
-		var text := "Você se aproxima de %s (%.1f h).\n%s\nConstruções: %s" % [l.name, spent, f.describe(w.db), _layout_tags(l)]
+		var text := "%s\n%s\nConstruções: %s" % [route, f.describe(w.db), _layout_tags(l)]
 		if f.is_hostile():
 			text += "\n" + _patrol_attack(f, l)
 		else:
 			text += "\nOs moradores continuam suas tarefas. Use 'olhar' para ver quem está por perto."
 		return text
-	w.advance(w.rng.randf_range(2.0, 4.0))
-	return "Você explora %s (%.1f h de viagem).\n%s" % [l.name, spent, explore_area(w.db.area(l.area_id), l)]
+	w.advance(w.rng.randf_range(1.5, 3.0))
+	return "%s\n%s" % [route, explore_area(w.db.area(l.area_id), l)]
 
 ## Resultado da exploração de uma área: 1 a 2 acontecimentos sorteados pelas propriedades da área.
 func explore_area(area: AreaDef, loc: Location = null) -> String:
@@ -223,6 +273,7 @@ func _random_wanderer() -> Actor:
 func _meet(npc: Actor) -> String:
 	var spent := w.travel(w.population.positions[npc.id - 1])
 	w.player_pos = w.population.positions[npc.id - 1]
+	w.sync_current_location()
 	var faction := w.faction_of(npc)
 	var tag := ""
 	if faction:
@@ -286,6 +337,7 @@ func enemies(kind: String) -> String:
 			units = EnemyFactory.group(w, count, &"", f, false)
 		else:
 			w.player_pos = w.population.positions[units[0].actor.id - 1]
+			w.sync_current_location()
 	elif w.db.archetype(StringName(kind_clean)) and w.db.archetype(StringName(kind_clean)).hostile:
 		units = EnemyFactory.group(w, count, StringName(kind_clean))
 	else:

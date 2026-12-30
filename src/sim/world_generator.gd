@@ -58,6 +58,83 @@ static func generate(world: World) -> void:
 			var npc := NpcGenerator.generate(db, rng, archetype, f)
 			world.population.add(npc, loc.pos + Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4)))
 			world.population.set_anchor(npc.id, loc.pos, 6.0)
+	_build_graph(world)
+
+## Conecta os locais mais próximos e liga alguns deles à base.
+static func _build_graph(world: World) -> void:
+	var locs := world.locations
+	if locs.is_empty():
+		return
+	for loc in locs:
+		loc.neighbors.clear()
+
+	const K := 3
+	for i in locs.size():
+		var distances: Array = []
+		for j in locs.size():
+			if i != j:
+				distances.append([locs[i].pos.distance_to(locs[j].pos), j])
+		distances.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for entry: Array in distances.slice(0, mini(K, distances.size())):
+			var neighbor_id := int(entry[1])
+			if not locs[i].neighbors.has(neighbor_id):
+				locs[i].neighbors.append(neighbor_id)
+			if not locs[neighbor_id].neighbors.has(i):
+				locs[neighbor_id].neighbors.append(i)
+
+	var to_base: Array = []
+	for loc in locs:
+		to_base.append([loc.pos.distance_to(World.BASE_POS), loc.id])
+	to_base.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	for i in mini(4, to_base.size()):
+		var location_id := int(to_base[i][1])
+		if i >= 3 and float(to_base[i][0]) > 35.0:
+			break
+		locs[location_id].neighbors.append(World.BASE_LOCATION_ID)
+
+	_ensure_connected(locs)
+
+## Une qualquer componente isolada ao nó já alcançável mais próximo.
+static func _ensure_connected(locs: Array[Location]) -> void:
+	var reachable: Dictionary = {}
+	while reachable.size() < locs.size() + 1:
+		reachable.clear()
+		var queue: Array[int] = [World.BASE_LOCATION_ID]
+		reachable[World.BASE_LOCATION_ID] = true
+		while not queue.is_empty():
+			var node: int = queue.pop_front()
+			var neighbors: Array[int] = []
+			if node == World.BASE_LOCATION_ID:
+				for loc in locs:
+					if loc.neighbors.has(World.BASE_LOCATION_ID):
+						neighbors.append(loc.id)
+			elif node >= 0 and node < locs.size():
+				neighbors = locs[node].neighbors
+			for neighbor_id in neighbors:
+				if not reachable.has(neighbor_id):
+					reachable[neighbor_id] = true
+					queue.append(neighbor_id)
+		if reachable.size() >= locs.size() + 1:
+			return
+
+		var best_distance := INF
+		var best_from := World.BASE_LOCATION_ID
+		var best_to := -1
+		for loc in locs:
+			if reachable.has(loc.id):
+				continue
+			for node in reachable:
+				var from_pos := World.BASE_POS if int(node) == World.BASE_LOCATION_ID else locs[int(node)].pos
+				var distance := loc.pos.distance_to(from_pos)
+				if distance < best_distance:
+					best_distance = distance
+					best_from = int(node)
+					best_to = loc.id
+		if best_to < 0:
+			return
+		locs[best_to].neighbors.append(best_from)
+		if best_from != World.BASE_LOCATION_ID:
+			locs[best_from].neighbors.append(best_to)
 
 static func _area_name(def: AreaDef, rng: RandomNumberGenerator, used: Array) -> String:
 	for attempt in 12:

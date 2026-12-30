@@ -247,7 +247,7 @@ static func _npc(c: Commands) -> Dictionary:
 	for i in p.inventory.size():
 		var item := p.inventory[i]
 		var def := db.item(item.def_id)
-		gifts.append(opt(item.full_name(db) + (" (equipado)" if p.equipped.values().has(item) else ""), "presentear %d %d" % [npc.id, i + 1],
+		gifts.append(opt(AsciiArt.item_glyph(def) + " " + item.full_name(db) + (" (equipado)" if p.equipped.values().has(item) else ""), "presentear %d %d" % [npc.id, i + 1],
 			"Valor %d%s" % [def.value, " · presente ideal" if def.category == &"gift" else ""], far))
 	actions.append(opt("Ajudar (curar/alimentar)", "ajudar %d" % npc.id, "Usa bandagem, comida ou uma magia de cura. Melhora a relação com ele e a facção.", far))
 	var training: Array = []
@@ -273,14 +273,18 @@ static func _npc(c: Commands) -> Dictionary:
 	var danger: Array = [opt("⚔ Atacar %s" % npc.name, "atacar %d" % npc.id,
 		"Começa um combate. Piora a relação com %s e com a facção dele; matar quem era pacífico pesa muito." % ("ele" if npc.is_adult() else "ele"),
 		far if far else ("" if npc.is_adult() else "Crianças não podem ser atacadas."))]
+	var intro := _npc_label(c, npc).trim_prefix(npc.name + " · ")
 	if npc.captive:
 		var jail: Array = [opt("Libertar", "libertar %d" % npc.id, "Ele vai embora sem rancor.")]
-		return _menu(npc.name, _npc_label(c, npc).trim_prefix(npc.name + " · "), [section("Prisioneiro", jail + learn,
+		var captive_menu := _menu(npc.name, intro, [section("Prisioneiro", jail + learn,
 			"Prisioneiros ensinam sem exigir confiança nem materiais."), section("", [opt("← Encerrar", "voltar")])])
-	var menu := _menu(npc.name, _npc_label(c, npc).trim_prefix(npc.name + " · "), [section("Interagir", actions),
+		captive_menu["ascii_art"] = AsciiArt.portrait(npc, db)
+		return captive_menu
+	var menu := _menu(npc.name, intro, [section("Interagir", actions),
 		section("Treinar com " + npc.name, training, "Aumenta atributos com o uso. Um campo de treino na base acelera."),
 		section("Habilidades que ele ensina", learn, "" if learn else "Não tem nada para ensinar."),
 		section("Dar um presente", gifts, "O item deixa de ser seu."), section("Perigo", danger), section("", [opt("← Encerrar", "voltar")])])
+	menu["ascii_art"] = AsciiArt.portrait(npc, db)
 	menu.input = {"placeholder": "Diga algo a %s e aperte Enter" % npc.name, "prefix": "falar %d " % npc.id}
 	return menu
 
@@ -291,11 +295,14 @@ static func _inventory(c: Commands) -> Dictionary:
 	for i in p.inventory.size():
 		var item := p.inventory[i]
 		var stats := Describe.item_stats(db, item)
-		options.append(opt(item.full_name(db) + (" (equipado)" if p.equipped.values().has(item) else ""), "menu item %d" % (i + 1),
+		var def := db.item(item.def_id)
+		options.append(opt(AsciiArt.item_glyph(def) + " " + item.full_name(db) + (" (equipado)" if p.equipped.values().has(item) else ""), "menu item %d" % (i + 1),
 			Describe.label(Describe.CATEGORIES, db.item(item.def_id).category) + (" · " + stats if stats else "")))
 	var stash: Array = []
 	for i in c.world.stash.size():
-		stash.append(opt(c.world.stash[i].full_name(db) + (" x%d" % c.world.stash[i].qty if c.world.stash[i].qty > 1 else ""), "retirar %d" % (i + 1),
+		var item := c.world.stash[i]
+		var def := db.item(item.def_id)
+		stash.append(opt(AsciiArt.item_glyph(def) + " " + item.full_name(db) + (" x%d" % item.qty if item.qty > 1 else ""), "retirar %d" % (i + 1),
 			"Traz para a mochila.", "" if c.world.at_base() else "Só na base."))
 	return _menu("Inventário", "Clique num item para ver o que pode fazer com ele.\nSua Força: %d" % p.stat(&"strength", db), [
 		section("Itens", options, "" if options else "Inventário vazio."),
@@ -349,7 +356,10 @@ static func _item(c: Commands) -> Dictionary:
 		sections.append(section("Modificar: " + String(slot), mods, "Um mod por encaixe; instalar outro substitui."))
 	sections.append(section("", [opt("← Concluir", "voltar")]))
 	var stats := Describe.item_stats(db, item)
-	return _menu(item.full_name(db), "%s\n%s\nMateriais: %d" % [Describe.item(db, def), stats, c.world.materials], sections)
+	var intro := "%s\n%s\nMateriais: %d" % [Describe.item(db, def), stats, c.world.materials]
+	var menu := _menu(item.full_name(db), intro, sections)
+	menu["ascii_art"] = AsciiArt.item_icon(def)
+	return menu
 
 static func _spell_summary(c: Commands, spell: Dictionary) -> String:
 	var out: PackedStringArray = []
@@ -476,6 +486,7 @@ static func _construction(c: Commands) -> Dictionary:
 		var entry := opt(("● " if c.focus_building == b.id else "") + "%s (%d)" % [b.display_name, b.material_cost], "menu construir " + b.id,
 			Describe.building(b), "" if w.materials >= b.material_cost else "Faltam materiais.")
 		entry.selected = c.focus_building == b.id
+		entry.label = AsciiArt.building_glyph(b) + "  " + entry.label
 		buildings.append(entry)
 	var demolish := c.focus_building == &"demolir"
 	var tools: Array = [opt(("● " if demolish else "") + "Demolir", "menu construir demolir", "Os materiais não são devolvidos.",
@@ -534,13 +545,17 @@ static func _character(c: Commands) -> Dictionary:
 	var skills: PackedStringArray = []
 	for sk in p.skills:
 		skills.append(Progression.describe_skill(sk, db))
-	return _menu("Personagem", "%s, %d anos · nível %d (xp %d/%d)\n%s\n\n%s" % [p.name, int(p.age), p.level, p.xp, Progression.xp_needed(p.level), _stats_text(p, db), p.body.describe(db)], [
+	var intro := "%s, %d anos · nível %d (xp %d/%d)\n%s\n\n%s" % [
+		p.name, int(p.age), p.level, p.xp, Progression.xp_needed(p.level), _stats_text(p, db), p.body.describe(db)]
+	var menu := _menu("Personagem", intro, [
 		section("Habilidades", [], "\n".join(skills) if not skills.is_empty() else "Nenhuma ainda."),
 		section("Seu corpo libera", [], free if free else "Nada especial."),
 		section("Seu corpo bloqueia", [], locked if locked else "Nada."),
 		section("Efeitos ativos", [], ", ".join(effects) if effects else "Nenhum."),
 		section("Ajuda", [], Describe.STAT_HELP),
 		section("", [opt("← Voltar", "voltar")])])
+	menu["ascii_art"] = AsciiArt.portrait(p, db)
+	return menu
 
 static func _travel(c: Commands) -> Dictionary:
 	var w := c.world
@@ -623,12 +638,40 @@ static func _explore(c: Commands) -> Dictionary:
 	var w := c.world
 	var ex := Exploration.new(w)
 	var known := ex.known_locations()
+	var neighbors := w.reachable_neighbors()
 	var places: Array = []
+	for neighbor: Dictionary in neighbors:
+		if not neighbor.discovered:
+			continue
+		if int(neighbor.id) == World.BASE_LOCATION_ID:
+			places.append(opt("⌂ Base (%.1f h)" % neighbor.hours, "ir local 0", "Caminho direto para a base."))
+			continue
+		var loc: Location = w.locations[int(neighbor.id)]
+		var glyph: String = "F" if loc.kind == &"faction_base" else AsciiArt.AREA_GLYPH.get(loc.area_id, "?")
+		var index := known.find(loc) + 1
+		places.append(opt("%s %s (%.1f h)" % [glyph, neighbor.name, neighbor.hours], "explorar conhecida %d" % index,
+			"Caminho direto a partir daqui."))
+	if w.current_location_id == World.UNKNOWN_LOCATION_ID:
+		places.append(opt("⌂ Voltar à base", "ir local 0", "Retorne à base para retomar os caminhos do mapa."))
+
+	var distant: Array = []
 	for i in known.size():
 		var l := known[i]
-		var f: Faction = w.factions.get(l.faction_id)
-		var hint := "%s — %s. Explorar de novo pode achar mais coisas." % [f.name, f.stance()] if f else "%s. Pode ter bichos, plantas, ruínas e perigos." % c.db.area(l.area_id).display_name
-		places.append(opt("%s (%.1f h)" % [l.name, w.travel_hours(l.pos)], "explorar conhecida %d" % (i + 1), hint))
+		if neighbors.any(func(n: Dictionary) -> bool: return int(n.id) == l.id):
+			continue
+		var path := w.path_between(w.current_location_id, l.id)
+		var glyph: String = "F" if l.kind == &"faction_base" else AsciiArt.AREA_GLYPH.get(l.area_id, "?")
+		if path.is_empty():
+			distant.append(opt("%s %s ⚠ sem rota" % [glyph, l.name], "", "Você conhece o lugar, mas não há caminho descoberto até ele."))
+		else:
+			distant.append(opt("%s %s (via %d trechos)" % [glyph, l.name, path.size()], "ir local %d" % (i + 1),
+				"Rota: " + w.describe_path(path)))
+	if not w.at_base() and not neighbors.any(func(n: Dictionary) -> bool: return int(n.id) == World.BASE_LOCATION_ID):
+		var base_path := w.path_between(w.current_location_id, World.BASE_LOCATION_ID)
+		if not base_path.is_empty():
+			distant.append(opt("⌂ Base (via %d trechos)" % base_path.size(), "ir local 0",
+				"Rota: " + w.describe_path(base_path)))
+
 	var enemies: Array = [opt("Inimigos aleatórios", "explorar inimigos aleatorio", "Pode vir com tag de facção."),
 		opt("Feras (predadores)", "explorar inimigos feras", "Animais perigosos; derrotá-los rende carne e couro.")]
 	for a: ArchetypeDef in EnemyFactory.hostile_archetypes(c.db):
@@ -637,12 +680,22 @@ static func _explore(c: Commands) -> Dictionary:
 		if f.known:
 			enemies.append(opt("Facção: %s" % f.name, "explorar inimigos faccao %d" % f.id, f.describe(c.db)))
 	var left := w.locations.filter(func(l: Location) -> bool: return not l.discovered).size()
-	return _menu("Explorar", "Explorar gasta horas e traz riscos fora da base. Lugares por descobrir: %d.\nVocê está %s." % [left, "na base" if c.at_base() else "fora da base"], [
-		section("Descobrir", [opt("Explorar aleatoriamente", "explorar aleatorio", "Pode achar lugares novos, bichos, plantas, gente ou inimigos."),
+	var here := "na base"
+	if not w.at_base():
+		var current := w.current_location()
+		here = "em " + current.name if current else "entre lugares conhecidos"
+	var intro := "Você está %s. Lugares por descobrir: %d." % [here, left]
+	var menu := _menu("Explorar", intro, [
+		section("Ações", [
+			opt("Explorar os arredores", "explorar aqui", "Pode revelar caminhos para áreas vizinhas e achar recursos."),
+			opt("Explorar aleatoriamente", "explorar aleatorio", "Pode achar recursos, pessoas ou inimigos."),
 			opt("Procurar pessoas", "explorar pessoas", "Leva você até alguém.")]),
-		section("Lugares conhecidos", places, "" if places else "Nenhum ainda. Explore aleatoriamente para descobrir."),
+		section("Ir para (vizinhos)", places, "" if places else "Nenhum caminho conhecido. Explore os arredores."),
+		section("Lugares distantes", distant, "" if distant else "Só há vizinhos — ou nenhum outro lugar conhecido."),
 		section("Procurar inimigos", enemies, "Atacar quem não era hostil piora a relação com a facção."),
 		section("", [opt("← Voltar", "voltar")])])
+	menu["ascii_art"] = AsciiArt.world_map_connected(w, 23)
+	return menu
 
 # ---------------------------------------------------------------- animais
 

@@ -60,6 +60,18 @@ static func blocks(db: ContentDB, tags: Array) -> String:
 			out.append("equipar %s" % i.display_name)
 	return ", ".join(out)
 
+static func portrait(actor: Actor, db: ContentDB, colored := false) -> String:
+	return AsciiArt.portrait(actor, db, colored)
+
+static func item_icon(def: ItemDef, colored := false) -> String:
+	return AsciiArt.item_icon(def, colored)
+
+static func building_icon(def: BuildingDef, colored := false) -> String:
+	return AsciiArt.building_icon(def, colored)
+
+static func world_map(world: World, size := 23, colored := false) -> String:
+	return AsciiArt.world_map(world, size, colored)
+
 static func _lines(description: String, stats: String, free: String, locked: String) -> PackedStringArray:
 	var out: PackedStringArray = []
 	if description:

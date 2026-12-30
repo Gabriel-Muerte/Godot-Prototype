@@ -426,6 +426,7 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 			var spent := world.travel(world.population.positions[npc.id - 1])
 			# O alvo pode ter andado durante a viagem; você o alcança
 			world.player_pos = world.population.positions[npc.id - 1]
+			world.sync_current_location()
 			return "Você encontra %s (%.1f h)." % [npc.name, spent]
 		"esperar":
 			var amount := clampf(first.to_float(), 0.25, 24.0 * 60)
@@ -605,6 +606,7 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 func _explore(args: PackedStringArray) -> String:
 	var ex := Exploration.new(world)
 	match _arg(args, 0):
+		"aqui": return ex.explore_here()
 		"aleatorio", "aleatório": return ex.random()
 		"conhecida", "conhecido": return ex.known(_arg(args, 1).to_int())
 		"pessoas": return ex.people()

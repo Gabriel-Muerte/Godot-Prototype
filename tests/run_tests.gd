@@ -352,18 +352,54 @@ func _exploration(db: ContentDB) -> void:
 	w.hazards = false
 	var ex := Exploration.new(w)
 	check(ex.known_locations().is_empty(), "nada conhecido no início")
-	var found := 0
-	for i in 60:
+	check(w.reachable_neighbors().size() >= 3, "base tem caminhos no grafo")
+	var graph_valid := true
+	for loc: Location in w.locations:
+		if loc.neighbors.is_empty():
+			graph_valid = false
+		for neighbor_id: int in loc.neighbors:
+			if neighbor_id != World.BASE_LOCATION_ID and not w.locations[neighbor_id].neighbors.has(loc.id):
+				graph_valid = false
+	check(graph_valid, "grafo simétrico sem locais isolados")
+	check(not AsciiArt.portrait(w.player, db).is_empty()
+		and AsciiArt.world_map_connected(w).contains("B = base"), "retratos e mapa ASCII disponíveis")
+	for i in 40:
 		if w.combat != null:
 			w.combat = null
-		ex.random()
-		found = ex.known_locations().size()
-	check(found > 0, "explorar aleatoriamente descobre lugares")
+		ex.explore_here()
+		if not ex.known_locations().is_empty():
+			break
+	check(not ex.known_locations().is_empty(), "explorar a base descobre um vizinho")
 	check(ex.locations_text().contains("Sua base"), "lista de locais")
 	var spots := ex.known_locations()
+	var first := spots[0]
+	check(first.neighbors.has(World.BASE_LOCATION_ID), "lugar descoberto é vizinho da base")
+	var remote: Location = null
+	for loc in w.locations:
+		if loc.id != first.id and not first.neighbors.has(loc.id):
+			remote = loc
+			remote.discovered = true
+			break
+	var first_index := ex.known_locations().find(first) + 1
 	w.combat = null
-	check(ex.known(1).length() > 0 and ex.go_to(1).begins_with("Você chega"), "explorar/ir a local conhecido")
+	check(ex.go_to(first_index).begins_with("Você chega") and w.current_location_id == first.id, "viajar para vizinho conhecido")
+	check(remote != null and w.can_travel_to(remote.id) != "", "viagem direta a lugar não vizinho bloqueada")
+	check(ex.known(first_index).length() > 0, "explorar local conhecido")
 	w.combat = null
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(SaveSystem.to_dict(w)))
+	var restored := SaveSystem.from_dict(saved, db)
+	check(restored.current_location_id == w.current_location_id
+		and restored.locations[first.id].neighbors == first.neighbors, "save mantém local atual e conexões")
+	for loc: Location in w.locations:
+		loc.discovered = true
+	w.player_pos = first.pos
+	w.current_location_id = first.id
+	var remote_index := ex.known_locations().find(remote) + 1
+	var path := w.path_between(first.id, remote.id)
+	check(path.size() > 1, "rota conhecida conecta lugares não vizinhos")
+	check(ex.go_to(remote_index).begins_with("Rota:") and w.current_location_id == remote.id, "viagem percorre a rota conhecida")
+	var return_message := ex.go_to(0)
+	check(return_message.to_lower().contains("base") and w.current_location_id == World.BASE_LOCATION_ID, "rota de retorno à base")
 	check(ex.people().length() > 0, "procurar pessoas")
 	w.combat = null
 	check(ex.enemy_types_text().contains("saqueador"), "tipos de inimigo listados")
@@ -622,16 +658,27 @@ func _saves(db: ContentDB) -> void:
 	w.sightings.append(AnimalGenerator.generate(db, &"lobo", db.area(&"tundra"), w.rng))
 	w.stash.append(ItemInstance.new(&"carne"))
 	Progression.gain_xp(w.player, 500, db, w.rng)
-	w.locations[0].discovered = true
+	for loc: Location in w.locations:
+		if loc.neighbors.has(World.BASE_LOCATION_ID):
+			loc.discovered = true
+			break
 	var data: Variant = JSON.parse_string(JSON.stringify(SaveSystem.to_dict(w)))
 	var copy := SaveSystem.from_dict(data, db)
 	var again: Variant = JSON.parse_string(JSON.stringify(SaveSystem.to_dict(copy)))
-	check(JSON.stringify(again) == JSON.stringify(data), "save v2 ida e volta (facções, plantas, animais, habilidades)")
-	check(copy.factions.size() == w.factions.size() and copy.livestock.size() == 1 and copy.plots.size() == 1, "estado v2 restaurado")
+	check(JSON.stringify(again) == JSON.stringify(data), "save v3 ida e volta (grafo, facções, plantas, animais, habilidades)")
+	check(copy.factions.size() == w.factions.size() and copy.livestock.size() == 1 and copy.plots.size() == 1, "estado v3 restaurado")
+	var previous: Dictionary = data.duplicate(true)
+	previous.version = 2
+	previous.erase("current_location_id")
+	for loc: Dictionary in previous.locations:
+		loc.erase("neighbors")
+	var migrated := SaveSystem.from_dict(previous, db)
+	check(migrated != null and migrated.locations.all(func(loc: Location) -> bool: return not loc.neighbors.is_empty()),
+		"save v2 reconstrói conexões ausentes")
 	# Save antigo (v1) ainda carrega e ganha o mundo novo
 	var old: Dictionary = data.duplicate(true)
 	old.version = 1
-	for k in ["locations", "factions", "sightings", "livestock", "breeding", "plots", "stash"]:
+	for k in ["locations", "factions", "sightings", "livestock", "breeding", "plots", "stash", "current_location_id"]:
 		old.erase(k)
 	var upgraded := SaveSystem.from_dict(old, db)
 	check(upgraded != null and upgraded.locations.is_empty(), "save v1 carrega")
@@ -829,7 +876,10 @@ func _menus2(db: ContentDB) -> void:
 	w.stash.append(ItemInstance.new(&"carne"))
 	for f: Faction in w.factions.values():
 		f.known = true
-	w.locations[0].discovered = true
+	for loc: Location in w.locations:
+		if loc.neighbors.has(World.BASE_LOCATION_ID):
+			loc.discovered = true
+			break
 	Progression.gain_xp(w.player, 5000, db, w.rng)
 	var jailed := EnemyFactory.make(w, &"saqueador", null)
 	jailed.skills.clear()
@@ -847,12 +897,17 @@ func _menus2(db: ContentDB) -> void:
 		c.arg = ""
 		var menu := Menus.build(c)
 		check(menu.title != "" and not _menu_cmds(menu).is_empty(), "página '%s' monta" % page)
+		if page == "explorar":
+			check(menu.has("ascii_art") and menu.ascii_art.contains("@ = você"), "menu de exploração mostra mapa ASCII")
 		for o: Dictionary in _menu_cmds(menu):
 			if o.cmd != "":
 				all_cmds.append(o.cmd)
 	c.page = "npc"
 	c.focus_npc = near.id
-	for o: Dictionary in _menu_cmds(Menus.build(c)):
+	var npc_menu := Menus.build(c)
+	check(npc_menu.has("ascii_art") and npc_menu.ascii_art.contains(near.name.substr(0, 1)),
+		"menu de pessoa mostra retrato ASCII")
+	for o: Dictionary in _menu_cmds(npc_menu):
 		if o.cmd != "":
 			all_cmds.append(o.cmd)
 	c.focus_npc = jailed.id

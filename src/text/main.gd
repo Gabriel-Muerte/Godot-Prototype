@@ -363,6 +363,17 @@ func _text(text: String, size := 14, color := Color.WHITE, centered := false) ->
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
 
+func _ascii_text(text: String) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	label.clip_text = true
+	label.add_theme_font_size_override("font_size", 12)
+	var font := SystemFont.new()
+	font.font_names = PackedStringArray(["Consolas", "Courier New", "monospace"])
+	label.add_theme_font_override("font", font)
+	return label
+
 func _option(option: Dictionary) -> Button:
 	var b := _button(option.label, _submit.bind(option.cmd))
 	b.disabled = option.reason != "" or _waiting_ai
@@ -387,6 +398,8 @@ func _refresh() -> void:
 		b.autowrap_mode = TextServer.AUTOWRAP_OFF
 		_nav.add_child(b)
 	_menu_box.add_child(_text(menu.title, 22, ACCENT))
+	if menu.has("ascii_art"):
+		_menu_box.add_child(_ascii_text(menu.ascii_art))
 	_menu_box.add_child(_text(menu.intro, 14))
 	if menu.has("input"):
 		var field := LineEdit.new()

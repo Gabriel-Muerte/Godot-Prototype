@@ -1,7 +1,7 @@
 class_name SaveSystem extends RefCounted
 ## Save em JSON (seguro: não executa código, ao contrário de carregar .tres de terceiros).
-## Vários slots em user://saves/<nome>.json. Saves da versão 1 ainda carregam.
-const VERSION := 2
+## Vários slots em user://saves/<nome>.json. Saves das versões 1 e 2 ainda carregam.
+const VERSION := 3
 const DIR := "user://saves"
 const LEGACY_PATH := "user://save.json"
 
@@ -16,6 +16,7 @@ static func to_dict(w: World) -> Dictionary:
 		npcs.append({"actor": a.to_dict(), "pos": [w.population.positions[i].x, w.population.positions[i].y], "needs": need_values})
 	return {"version": VERSION, "hours": w.hours, "materials": w.materials, "rng_state": str(w.rng.state),
 		"player": w.player.to_dict(), "player_pos": [w.player_pos.x, w.player_pos.y],
+		"current_location_id": w.current_location_id,
 		"base": w.base.to_dict(), "pregnancies": w.pregnancies.duplicate(true), "npcs": npcs,
 		"locations": w.locations.map(func(l: Location) -> Dictionary: return l.to_dict()),
 		"factions": w.factions.values().map(func(f: Faction) -> Dictionary: return f.to_dict()),
@@ -26,7 +27,7 @@ static func to_dict(w: World) -> Dictionary:
 		"stash": w.stash.map(func(i: ItemInstance) -> Dictionary: return i.to_dict())}
 
 static func from_dict(d: Dictionary, db: ContentDB) -> World:
-	if int(d.get("version", 0)) not in [1, VERSION]:
+	if int(d.get("version", 0)) not in [1, 2, VERSION]:
 		return null
 	var w := World.new(db)
 	w.hours = float(d.hours)
@@ -48,6 +49,24 @@ static func from_dict(d: Dictionary, db: ContentDB) -> World:
 	for raw: Dictionary in d.get("factions", []):
 		var f := Faction.from_dict(raw)
 		w.factions[f.id] = f
+	if d.has("current_location_id"):
+		w.current_location_id = int(d.current_location_id)
+	else:
+		w.current_location_id = World.BASE_LOCATION_ID
+		if w.player_pos.distance_to(World.BASE_POS) > 8.0:
+			w.current_location_id = World.UNKNOWN_LOCATION_ID
+			var nearest_distance := 8.0
+			for loc in w.locations:
+				if not loc.discovered:
+					continue
+				var distance := w.player_pos.distance_to(loc.pos)
+				if distance <= nearest_distance:
+					nearest_distance = distance
+					w.current_location_id = loc.id
+	if w.current_location_id < World.UNKNOWN_LOCATION_ID or w.current_location_id >= w.locations.size():
+		w.current_location_id = World.BASE_LOCATION_ID
+	if not w.locations.is_empty() and w.locations.any(func(loc: Location) -> bool: return loc.neighbors.is_empty()):
+		WorldGenerator._build_graph(w)
 	for raw: Dictionary in d.get("sightings", []):
 		w.sightings.append(Animal.from_dict(raw))
 	for raw: Dictionary in d.get("livestock", []):

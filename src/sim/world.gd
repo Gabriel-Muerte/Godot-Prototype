@@ -9,11 +9,14 @@ const DAYS_PER_YEAR := 360.0
 const GESTATION_DAYS := 30
 const TALK_RADIUS := 6.0
 const BASE_POS := Vector2(100, 100)
+const BASE_LOCATION_ID := -1
+const UNKNOWN_LOCATION_ID := -2
 
 var db: ContentDB
 var rng := RandomNumberGenerator.new()
 var player := Actor.new()
 var player_pos := BASE_POS
+var current_location_id: int = BASE_LOCATION_ID
 var population: Population
 var base: BaseGrid
 var effects: EffectSystem
@@ -81,7 +84,13 @@ func generate_content() -> void:
 		WorldGenerator.generate(self)
 
 func at_base() -> bool:
-	return player_pos.distance_to(BASE_POS) <= 8.0
+	return current_location_id == BASE_LOCATION_ID and player_pos.distance_to(BASE_POS) <= 8.0
+
+## Lugar atual (null se o jogador está fora de um lugar conhecido).
+func current_location() -> Location:
+	if current_location_id < 0 or current_location_id >= locations.size():
+		return null
+	return locations[current_location_id]
 
 func faction_of(a: Actor) -> Faction:
 	return factions.get(a.faction_id) if a.faction_id >= 0 else null
@@ -108,10 +117,124 @@ func reanchor() -> void:
 			population.set_anchor(a.id, locations[f.location_id].pos, 6.0)
 
 func current_area() -> AreaDef:
-	for l in locations:
-		if l.discovered and l.pos.distance_to(player_pos) <= 6.0:
-			return db.area(l.area_id)
+	var loc := current_location()
+	if loc:
+		return db.area(loc.area_id)
 	return db.area(&"planicie")
+
+## Vizinhos acessíveis a partir do lugar atual.
+func reachable_neighbors() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if current_location_id == BASE_LOCATION_ID:
+		for loc in locations:
+			if loc.neighbors.has(BASE_LOCATION_ID):
+				out.append(_neighbor_info(loc))
+	elif current_location_id >= 0 and current_location_id < locations.size():
+		var cur := current_location()
+		for neighbor_id in cur.neighbors:
+			if neighbor_id == BASE_LOCATION_ID:
+				out.append({"id": BASE_LOCATION_ID, "name": "Sua base",
+					"hours": travel_hours(BASE_POS), "discovered": true, "kind": &"base"})
+			elif neighbor_id >= 0 and neighbor_id < locations.size():
+				out.append(_neighbor_info(locations[neighbor_id]))
+	return out
+
+func _neighbor_info(loc: Location) -> Dictionary:
+	return {
+		"id": loc.id,
+		"name": loc.name if loc.discovered else "???",
+		"hours": travel_hours(loc.pos),
+		"discovered": loc.discovered,
+		"kind": loc.kind,
+	}
+
+## Devolve uma mensagem de erro se o destino não for acessível diretamente.
+func can_travel_to(location_id: int) -> String:
+	if location_id == current_location_id:
+		return "Você já está aqui."
+	if location_id == BASE_LOCATION_ID:
+		if at_base():
+			return "Você já está na base."
+		var cur := current_location()
+		if cur == null or cur.neighbors.has(BASE_LOCATION_ID):
+			return ""
+		return "A base não é vizinha deste lugar. Volte por outro caminho."
+	if location_id < 0 or location_id >= locations.size():
+		return "Local inválido."
+	var target := locations[location_id]
+	if not target.discovered:
+		return "Você ainda não descobriu este lugar."
+	if current_location_id == BASE_LOCATION_ID:
+		if not target.neighbors.has(BASE_LOCATION_ID):
+			return "Este lugar não é vizinho da base. Explore ou passe por áreas intermediárias."
+	else:
+		var cur := current_location()
+		if cur == null or not cur.neighbors.has(location_id):
+			return "Não há caminho direto. Use o mapa e passe pelos vizinhos."
+	return ""
+
+## Viaja para um lugar vizinho; `location_id == BASE_LOCATION_ID` representa a base.
+func travel_to_location(location_id: int) -> String:
+	var err := can_travel_to(location_id)
+	if err != "":
+		return err
+	var dest_pos := BASE_POS if location_id == BASE_LOCATION_ID else locations[location_id].pos
+	var spent := travel_hours(dest_pos)
+	player_pos = dest_pos
+	current_location_id = location_id
+	sightings.clear()
+	advance(spent)
+	if hazards and combat == null and not at_base() and rng.randf() < minf(0.35, spent * 0.05):
+		var units := EnemyFactory.group(self, rng.randi_range(1, 2))
+		message.emit(start_combat(units, false, "Você é emboscado no caminho: %s!" % EnemyFactory.describe_group(units)))
+	if location_id == BASE_LOCATION_ID:
+		return "Você volta à base (%.1f h)." % spent
+	return "Você chega a %s (%.1f h)." % [locations[location_id].name, spent]
+
+## BFS entre lugares descobertos. O caminho inclui o destino e exclui a origem.
+func path_between(from_id: int, to_id: int) -> Array[int]:
+	if from_id == to_id:
+		return []
+	var queue: Array = [[from_id]]
+	var visited: Dictionary = {from_id: true}
+	while not queue.is_empty():
+		var path: Array = queue.pop_front()
+		var node: int = path.back()
+		for neighbor_id in _neighbors_of(node):
+			if visited.has(neighbor_id):
+				continue
+			if neighbor_id != BASE_LOCATION_ID and (neighbor_id < 0 or neighbor_id >= locations.size() or not locations[neighbor_id].discovered):
+				continue
+			var next_path: Array = path.duplicate()
+			next_path.append(neighbor_id)
+			if neighbor_id == to_id:
+				next_path.pop_front()
+				var result: Array[int] = []
+				for id in next_path:
+					result.append(int(id))
+				return result
+			visited[neighbor_id] = true
+			queue.append(next_path)
+	return []
+
+func _neighbors_of(location_id: int) -> Array[int]:
+	var out: Array[int] = []
+	if location_id == BASE_LOCATION_ID:
+		for loc in locations:
+			if loc.neighbors.has(BASE_LOCATION_ID):
+				out.append(loc.id)
+	elif location_id >= 0 and location_id < locations.size():
+		out = locations[location_id].neighbors.duplicate()
+	return out
+
+func describe_path(path: Array[int]) -> String:
+	var names: PackedStringArray = []
+	for location_id in path:
+		if location_id == BASE_LOCATION_ID:
+			names.append("Base")
+		elif location_id >= 0 and location_id < locations.size():
+			names.append(locations[location_id].name if locations[location_id].discovered else "???")
+	return " → ".join(names)
 
 func is_hostile(a: Actor) -> bool:
 	if a.hostile or a.relationship.disposition <= -60:
@@ -261,12 +384,28 @@ func in_spell_reach(spell: Dictionary, npc: Actor) -> bool:
 func travel(pos: Vector2) -> float:
 	var spent := travel_hours(pos)
 	player_pos = pos
+	sync_current_location()
 	sightings.clear()
 	advance(spent)
 	if hazards and combat == null and pos.distance_to(BASE_POS) > 8.0 and rng.randf() < minf(0.4, spent * 0.05):
 		var units := EnemyFactory.group(self, rng.randi_range(1, 2))
 		message.emit(start_combat(units, false, "Você é emboscado na estrada: %s!" % EnemyFactory.describe_group(units)))
 	return spent
+
+func sync_current_location() -> void:
+	if player_pos.distance_to(BASE_POS) <= 8.0:
+		current_location_id = BASE_LOCATION_ID
+		return
+	var nearest_id := UNKNOWN_LOCATION_ID
+	var nearest_distance := 8.0
+	for loc in locations:
+		if not loc.discovered:
+			continue
+		var distance := player_pos.distance_to(loc.pos)
+		if distance <= nearest_distance:
+			nearest_distance = distance
+			nearest_id = loc.id
+	current_location_id = nearest_id
 
 ## Esperar com risco de emboscada fora da base.
 func wait(amount: float) -> void:
@@ -453,6 +592,7 @@ func player_defeated() -> String:
 	materials -= lost
 	player.damage = player.stat(&"max_hp", db) * 0.5
 	player_pos = BASE_POS
+	current_location_id = BASE_LOCATION_ID
 	advance(12.0)
 	return "Você desmaia... Acorda na base horas depois (-%d materiais, vida pela metade)." % lost
 
