@@ -18,6 +18,11 @@ spell_chance_bonus = 0.0
 hostility = 0
 thief_bonus = 0.0
 building_weights = {}
+opinions = {
+"escamoso": 20,
+"cauda_reptil": 10,
+"peludo": -15
+}
 name_words = PackedStringArray("das Escamas", "do Sol Frio")
 id = &"escamados"
 display_name = "Escamados"

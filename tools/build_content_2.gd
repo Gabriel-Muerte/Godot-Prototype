@@ -275,23 +275,24 @@ func _ftrait(id: StringName, name: String, words: Array, extra := {}) -> void:
 	t.hostility = int(extra.get("hostility", 0))
 	t.thief_bonus = float(extra.get("thief", 0.0))
 	t.building_weights = extra.get("buildings", {})
+	t.opinions = extra.get("opinions", {})
 	_save(t, "faction_traits", id, name)
 
 func _factions() -> void:
 	_ftrait(&"laminas", "Lâminas", ["das Lâminas", "do Aço Frio"], {"items": {"blade": 4.0, "gun": 0.3}, "hostility": 10, "buildings": {"treinamento": 2.0, "defesa": 1.0}})
 	_ftrait(&"pistoleiros", "Pistoleiros", ["do Gatilho", "das Balas Perdidas"], {"items": {"gun": 4.0, "blade": 0.4}, "hostility": 10, "thief": 0.2})
 	_ftrait(&"arcanos", "Arcanos", ["do Véu", "da Chama Arcana"], {"items": {"arcane": 4.0}, "effects": {"fogo": 3.0, "cura": 2.0, "escudo": 2.0}, "spell_bonus": 0.5,
-		"mutations": {"marca_arcana": 0.5}, "parts": {"orelhas_elficas": 0.6}, "buildings": {"magia": 3.0, "pesquisa": 2.0}})
-	_ftrait(&"bestiais", "Bestiais", ["das Garras", "da Presa Lunar"], {"all": true, "parts": {"orelhas_felinas": 1.0, "cauda_felina": 1.0}, "hostility": 5, "items": {"fur": 2.0, "light": 1.5}})
-	_ftrait(&"escamados", "Escamados", ["das Escamas", "do Sol Frio"], {"all": true, "parts": {"pele_escamas": 1.0, "cauda_reptil": 1.0}, "items": {"scale": 4.0}})
-	_ftrait(&"alados", "Alados", ["dos Céus", "das Penas"], {"parts": {"asas_emplumadas": 0.5, "asas_membrana": 0.25}, "mutations": {"asas_arcanas": 0.15}, "items": {"bow": 2.0, "light": 2.0}})
+		"mutations": {"marca_arcana": 0.5}, "parts": {"orelhas_elficas": 0.6}, "buildings": {"magia": 3.0, "pesquisa": 2.0}, "opinions": {"arcano": 20}})
+	_ftrait(&"bestiais", "Bestiais", ["das Garras", "da Presa Lunar"], {"all": true, "parts": {"orelhas_felinas": 1.0, "cauda_felina": 1.0}, "hostility": 5, "items": {"fur": 2.0, "light": 1.5}, "opinions": {"orelhas_felinas": 15, "cauda_felina": 15, "felino": 10, "escamoso": -15}})
+	_ftrait(&"escamados", "Escamados", ["das Escamas", "do Sol Frio"], {"all": true, "parts": {"pele_escamas": 1.0, "cauda_reptil": 1.0}, "items": {"scale": 4.0}, "opinions": {"escamoso": 20, "cauda_reptil": 10, "peludo": -15}})
+	_ftrait(&"alados", "Alados", ["dos Céus", "das Penas"], {"parts": {"asas_emplumadas": 0.5, "asas_membrana": 0.25}, "mutations": {"asas_arcanas": 0.15}, "items": {"bow": 2.0, "light": 2.0}, "opinions": {"alado": 20}})
 	_ftrait(&"brutamontes", "Brutamontes", ["do Martelo", "da Montanha Viva"], {"parts": {"torso_robusto": 0.8}, "mutations": {"musculatura_densa": 0.6}, "items": {"heavy": 3.0, "axe": 3.0, "blunt": 2.0}, "hostility": 5})
 	_ftrait(&"ligeiros", "Ligeiros", ["do Vento", "dos Passos Curtos"], {"parts": {"pernas_digitigradas": 0.7, "torso_esguio": 0.6}, "items": {"bow": 3.0, "light": 2.0, "heavy": 0.4}, "thief": 0.15})
-	_ftrait(&"chifrudos", "Chifrudos", ["dos Chifres", "do Touro Pálido"], {"parts": {"chifres_curvos": 0.6, "chifres_curtos": 0.3}, "items": {"blunt": 2.0, "axe": 1.5}})
+	_ftrait(&"chifrudos", "Chifrudos", ["dos Chifres", "do Touro Pálido"], {"parts": {"chifres_curvos": 0.6, "chifres_curtos": 0.3}, "items": {"blunt": 2.0, "axe": 1.5}, "opinions": {"chifrudo": 20}})
 	_ftrait(&"saqueadores", "Saqueadores", ["da Rapina", "do Butim"], {"hostility": 25, "thief": 0.4, "buildings": {"prisao": 2.0, "armazenamento": 2.0}})
 	_ftrait(&"pacifistas", "Pacifistas", ["da Colheita", "do Pão Partilhado"], {"hostility": -30, "items": {"blunt": 2.0, "gun": 0.1, "heavy": 0.3}, "buildings": {"agricultura": 3.0, "pecuaria": 2.0, "comida": 2.0, "social": 2.0}})
 	_ftrait(&"blindados", "Blindados", ["do Escudo", "da Muralha de Ferro"], {"items": {"armor": 2.0, "heavy": 2.0, "metal": 3.0, "light": 0.4}, "hostility": 5, "buildings": {"defesa": 3.0}})
-	_ftrait(&"cacadores", "Caçadores", ["da Trilha", "dos Rastros"], {"items": {"bow": 3.0, "spear": 3.0, "fur": 3.0}, "buildings": {"pecuaria": 2.0}})
+	_ftrait(&"cacadores", "Caçadores", ["da Trilha", "dos Rastros"], {"items": {"bow": 3.0, "spear": 3.0, "fur": 3.0}, "buildings": {"pecuaria": 2.0}, "opinions": {"peludo": -15, "orelhas_felinas": -10, "cauda_felina": -10}})
 	_ftrait(&"curandeiros", "Curandeiros", ["da Folha Viva", "do Bálsamo"], {"effects": {"cura": 4.0, "escudo": 2.0}, "spell_bonus": 0.35, "hostility": -20, "buildings": {"medicina": 3.0, "social": 1.0}})
 
 # --- moldes de habilidade ------------------------------------------------------

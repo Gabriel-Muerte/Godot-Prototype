@@ -28,6 +28,24 @@ func stance() -> StringName:
 func is_hostile() -> bool:
 	return rel <= HOSTILE_AT
 
+## Quanto a aparência de um corpo agrada a facção (-40..40). Usa tags e ids das peças,
+## já considerando mutações. Cada característica conta uma vez por traço.
+func appearance_opinion(body: Body, db: ContentDB) -> int:
+	var found := {}
+	for tag in body.tags(db):
+		found[String(tag)] = true
+	for slot: Variant in body.slots(db):
+		found[String(body.effective_part(slot, db))] = true
+	var total := 0
+	for t in traits:
+		var def := db.faction_trait(t)
+		if def == null:
+			continue
+		for key: String in def.opinions:
+			if found.has(key):
+				total += int(def.opinions[key])
+	return clampi(total, -40, 40)
+
 func change(amount: int) -> void:
 	rel = clampi(rel + amount, -100, 100)
 

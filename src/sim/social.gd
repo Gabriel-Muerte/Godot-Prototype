@@ -8,11 +8,12 @@ var db: ContentDB
 func _init(content: ContentDB) -> void:
 	db = content
 
-func pick_line(npc: Actor, topic: StringName) -> DialogueLineDef:
+func pick_line(npc: Actor, topic: StringName, bonus_look := 0) -> DialogueLineDef:
 	var best: DialogueLineDef = null
 	var rel := npc.relationship
+	var attitude := clampi(rel.disposition + bonus_look, -100, 100)
 	for line: DialogueLineDef in db.all(&"DialogueLineDef"):
-		if line.topic != topic or rel.disposition < line.min_disposition or rel.disposition > line.max_disposition:
+		if line.topic != topic or attitude < line.min_disposition or attitude > line.max_disposition:
 			continue
 		if line.once and rel.has_flag(&"said_" + line.id):
 			continue
@@ -26,8 +27,8 @@ func pick_line(npc: Actor, topic: StringName) -> DialogueLineDef:
 			best = line
 	return best
 
-func talk(npc: Actor, player: Actor, day: int) -> String:
-	var line := pick_line(npc, &"conversa")
+func talk(npc: Actor, player: Actor, day: int, bonus_look := 0) -> String:
+	var line := pick_line(npc, &"conversa", bonus_look)
 	var text := "..."
 	var bonus := 2 + int((player.stat(&"charisma", db) - 10.0) / 5.0)
 	if line:

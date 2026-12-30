@@ -19,6 +19,9 @@ spell_chance_bonus = 0.0
 hostility = 0
 thief_bonus = 0.0
 building_weights = {}
+opinions = {
+"chifrudo": 20
+}
 name_words = PackedStringArray("dos Chifres", "do Touro Pálido")
 id = &"chifrudos"
 display_name = "Chifrudos"

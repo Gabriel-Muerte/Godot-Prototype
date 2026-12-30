@@ -19,6 +19,12 @@ spell_chance_bonus = 0.0
 hostility = 5
 thief_bonus = 0.0
 building_weights = {}
+opinions = {
+"orelhas_felinas": 15,
+"cauda_felina": 15,
+"felino": 10,
+"escamoso": -15
+}
 name_words = PackedStringArray("das Garras", "da Presa Lunar")
 id = &"bestiais"
 display_name = "Bestiais"

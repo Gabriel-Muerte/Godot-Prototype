@@ -202,7 +202,7 @@ static func _npc_label(c: Commands, npc: Actor) -> String:
 	var arch := c.db.archetype(npc.archetype)
 	var f := c.world.faction_of(npc)
 	return "%s · %s, %d anos · confiança %d%s%s%s" % [npc.name, arch.display_name if arch else "nascido na base",
-		int(npc.age), npc.relationship.disposition, " · morador" if npc.resident else "",
+		int(npc.age), c.world.attitude(npc), " · morador" if npc.resident else "",
 		" · %s (%s)" % [f.name, f.stance()] if f else "", " · PRISIONEIRO" if npc.captive else (" · hostil" if c.world.is_hostile(npc) else "")]
 
 static func _people(c: Commands) -> Dictionary:
@@ -223,7 +223,7 @@ static func _npc(c: Commands) -> Dictionary:
 	var reach := w.can_reach(npc)
 	var far := "" if reach else "Está longe. Use 'Ir até'."
 	var rel := npc.relationship.disposition
-	var threshold := w.social.recruit_threshold(p)
+	var threshold := w.recruit_threshold(npc)
 	var recruit_reason := far if far else w.social.can_recruit(npc, w.base.beds() - w.residents().size(), threshold)
 	var romance_reason := far
 	if romance_reason == "":

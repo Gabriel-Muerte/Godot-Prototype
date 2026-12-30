@@ -453,10 +453,13 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 				return "%s está preso. Use 'prisioneiros', 'aprender' ou 'libertar'." % npc.name
 			match cmd:
 				"conversar":
-					var text := world.social.talk(npc, p, world.day())
+					var text := world.social.talk(npc, p, world.day(), world.appearance_bonus(npc))
 					p.note(&"talk")
 					world.advance(0.25)
-					return "%s (disposição %d)" % [text, npc.relationship.disposition]
+					var look := world.appearance_bonus(npc)
+					if look != 0:
+						text += "\n%s %s da sua aparência (%+d)." % [npc.name, "gosta" if look > 0 else "desconfia", look]
+					return "%s (disposição %d)" % [text, world.attitude(npc)]
 				"falar":
 					args.remove_at(0)
 					if args.is_empty():

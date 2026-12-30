@@ -26,6 +26,9 @@ building_weights = {
 "magia": 3.0,
 "pesquisa": 2.0
 }
+opinions = {
+"arcano": 20
+}
 name_words = PackedStringArray("do Véu", "da Chama Arcana")
 id = &"arcanos"
 display_name = "Arcanos"

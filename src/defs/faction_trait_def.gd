@@ -16,4 +16,6 @@ class_name FactionTraitDef extends GameDef
 @export var thief_bonus: float = 0.0
 ## tag de prédio -> peso na base da facção
 @export var building_weights: Dictionary = {}
+## tag ou id de peça -> pontos que o corpo do jogador soma na atitude (negativo = rejeita)
+@export var opinions: Dictionary = {}
 @export var name_words: PackedStringArray = []

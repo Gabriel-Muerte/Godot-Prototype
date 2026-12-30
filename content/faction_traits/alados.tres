@@ -21,6 +21,9 @@ spell_chance_bonus = 0.0
 hostility = 0
 thief_bonus = 0.0
 building_weights = {}
+opinions = {
+"alado": 20
+}
 name_words = PackedStringArray("dos Céus", "das Penas")
 id = &"alados"
 display_name = "Alados"

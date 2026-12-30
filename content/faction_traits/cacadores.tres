@@ -19,6 +19,11 @@ thief_bonus = 0.0
 building_weights = {
 "pecuaria": 2.0
 }
+opinions = {
+"peludo": -15,
+"orelhas_felinas": -10,
+"cauda_felina": -10
+}
 name_words = PackedStringArray("da Trilha", "dos Rastros")
 id = &"cacadores"
 display_name = "Caçadores"

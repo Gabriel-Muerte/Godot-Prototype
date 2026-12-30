@@ -236,8 +236,22 @@ func describe_path(path: Array[int]) -> String:
 			names.append(locations[location_id].name if locations[location_id].discovered else "???")
 	return " → ".join(names)
 
+## Bônus ou penalidade que a aparência atual do jogador causa neste NPC.
+func appearance_bonus(a: Actor) -> int:
+	var f := faction_of(a)
+	return f.appearance_opinion(player.body, db) if f else 0
+
+## Confiança + aparência. Calculado na hora: não altera `disposition`.
+func attitude(a: Actor) -> int:
+	return clampi(a.relationship.disposition + appearance_bonus(a), -100, 100)
+
+func recruit_threshold(a: Actor) -> int:
+	return social.recruit_threshold(player) - appearance_bonus(a)
+
 func is_hostile(a: Actor) -> bool:
-	if a.hostile or a.relationship.disposition <= -60:
+	# Moradores e prisioneiros já conhecem você: a aparência não os torna hostis
+	var seen := a.relationship.disposition if a.resident or a.captive else attitude(a)
+	if a.hostile or seen <= -60:
 		return true
 	var f := faction_of(a)
 	return f != null and f.is_hostile()
@@ -315,7 +329,7 @@ func actor_by_id(id: int) -> Actor:
 	return player if id == Actor.PLAYER_ID else population.get_actor(id)
 
 func recruit(npc: Actor) -> String:
-	var error := social.can_recruit(npc, base.beds() - residents().size(), social.recruit_threshold(player))
+	var error := social.can_recruit(npc, base.beds() - residents().size(), recruit_threshold(npc))
 	if error != "":
 		return error
 	npc.resident = true

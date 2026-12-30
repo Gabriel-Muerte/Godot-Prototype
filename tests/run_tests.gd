@@ -29,6 +29,7 @@ func _init() -> void:
 	_menus2(db)
 
 	_new_rules(db)
+	_appearance(db)
 	print("%d verificações, %d falhas" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -974,3 +975,21 @@ func _menus2(db: ContentDB) -> void:
 	ui.queue_free()
 	for sv in SaveSystem.list_saves("user://test_saves4"):
 		DirAccess.remove_absolute(sv.path)
+
+func _appearance(db: ContentDB) -> void:
+	var w := World.new(db, 11)
+	var f := Faction.new()
+	f.traits.assign([&"escamados"])
+	var body := w.player.body
+	body.parts[&"pele"] = &"pele_lisa"
+	body.parts.erase(&"cauda")
+	body.mutations.clear()
+	check(f.appearance_opinion(body, db) == 0, "aparência neutra")
+	body.parts[&"pele"] = &"pele_escamas"
+	check(f.appearance_opinion(body, db) == 20, "facção gosta de escamas")
+	body.parts[&"pele"] = &"pele_pelagem"
+	check(f.appearance_opinion(body, db) == -15, "facção rejeita pelagem")
+	f.traits.assign([&"bestiais"])
+	body.parts[&"pele"] = &"pele_lisa"
+	body.parts[&"cauda"] = &"cauda_felina"
+	check(f.appearance_opinion(body, db) == 15, "detecta peça pelo id")
