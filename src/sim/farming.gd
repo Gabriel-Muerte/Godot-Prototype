@@ -86,7 +86,10 @@ func cross(a_index: int, b_index: int, goal: String) -> String:
 func daily() -> PackedStringArray:
 	var out: PackedStringArray = []
 	for p: Plant in w.plots:
-		p.age_days += 1
+		p.progress += 1.0 / w.rules.time_factor()
+		if p.progress > 0.999:
+			p.age_days += 1
+			p.progress -= 1.0
 	var visits := 0
 	for p: Plant in w.plots:
 		if visits >= 2:
@@ -94,7 +97,7 @@ func daily() -> PackedStringArray:
 		var def := w.db.plant(p.species)
 		if def == null or def.attracts.is_empty():
 			continue
-		if w.rng.randf() < 0.18 + (0.12 if p.ripe(w.db) else 0.0):
+		if w.rng.randf() < (0.18 + (0.12 if p.ripe(w.db) else 0.0)) * w.abundance():
 			var candidates: Array = []
 			for s: AnimalSpeciesDef in w.db.all(&"AnimalSpeciesDef"):
 				for diet in def.attracts:
@@ -127,4 +130,8 @@ func _visit(species: AnimalSpeciesDef, plant_def: PlantSpeciesDef) -> String:
 			elif defense > 0:
 				text += "\nAs defesas da base mantêm o predador afastado."
 			break
+	# Against the Heavens: o visitante não vem em paz
+	if w.rules.heavens and w.hazards and w.combat == null and w.at_base():
+		w.sightings.erase(visitor)
+		text += "\n" + w.start_combat([CombatUnit.of_animal(visitor, w.db)], false, "%s avança contra você!" % visitor.display_name(w.db))
 	return text

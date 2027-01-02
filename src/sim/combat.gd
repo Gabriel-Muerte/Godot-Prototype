@@ -64,7 +64,7 @@ func player_attack(index: int) -> String:
 		return _end()
 	var p := world.player
 	var out: PackedStringArray = []
-	var dealt := u.take(Combat.melee_power(p, world.db) * _rand_factor())
+	var dealt := u.take(Combat.melee_power(p, world.db) * world.vigor() * _rand_factor())
 	out.append("Você golpeia %s (%d de dano)." % [u.display_name(), int(dealt)])
 	p.note(&"melee")
 	for m in [Progression.train(p, "strength", 1.5, world.training_multiplier())]:
@@ -108,6 +108,38 @@ func player_cast(spell_index: int, target_index: int) -> String:
 	for m in Progression.on_cast(p, SpellBuilder.cost_of(spell, world.db), harmful):
 		out.append(m)
 	return _finish_turn(out)
+
+## "" se o alvo pode ser capturado agora, senão o motivo.
+func capture_block(u: CombatUnit) -> String:
+	if u == null or u.animal == null:
+		return "Só dá para capturar animais."
+	if u.hp() > u.max_hp() * world.rules.capture_hp / 100.0:
+		return "Ainda está forte demais: enfraqueça até %d%% da vida." % world.rules.capture_hp
+	if world.livestock.size() + world.breeding.size() >= Ranch.new(world).capacity():
+		return "Sem espaço: construa um curral."
+	return ""
+
+## Tenta levar um animal enfraquecido para o curral. Errar gasta a rodada.
+func player_capture(index: int, tool_item: ItemInstance) -> String:
+	var u := _target(index)
+	var error := capture_block(u)
+	if error != "":
+		return error
+	var bonus := 0.15
+	if tool_item != null:
+		var def := world.db.item(tool_item.def_id)
+		if def.capture_bonus <= 0.0:
+			return "Isso não ajuda a capturar."
+		bonus += def.capture_bonus
+		world.player.take_item(tool_item, 1)
+	world.player.note(&"tame")
+	if world.rng.randf() >= Ranch.new(world).capture_chance(u.animal, bonus):
+		return _finish_turn(PackedStringArray(["%s se debate e escapa do seu alcance." % u.display_name()]))
+	u.captured = true
+	u.animal.captive = true
+	u.animal.tame = maxf(u.animal.tame, 5.0)
+	world.livestock.append(u.animal)
+	return _finish_turn(PackedStringArray(["Capturado! %s foi para o curral." % u.display_name(), world.give_xp(10)]))
 
 func player_flee() -> String:
 	var p := world.player
@@ -175,9 +207,9 @@ func enemy_phase() -> String:
 
 func _animal_attack(u: CombatUnit) -> String:
 	var p := world.player
-	if u.animal.domesticated() or float(u.animal.traits.fear) > 0.7 and world.rng.randf() < 0.5:
+	if u.animal.domesticated() or not world.rules.heavens and float(u.animal.traits.fear) > 0.7 and world.rng.randf() < 0.5:
 		return "%s hesita." % u.display_name()
-	var dealt := Combat.mitigate(u.attack_power() * _rand_factor(), p.stat(&"armor", world.db))
+	var dealt := Combat.mitigate(u.attack_power() * _rand_factor() * world.rules.enemy_damage / 100.0, p.stat(&"armor", world.db))
 	p.damage = minf(p.stat(&"max_hp", world.db), p.damage + dealt)
 	p.note(&"hurt", 0.2)
 	Progression.train(p, "max_hp", 1.0)
@@ -211,9 +243,10 @@ func _actor_turn(u: CombatUnit) -> String:
 			if world.is_harmful(s) and a.mana(world.db) >= SpellBuilder.cost_of(s, world.db):
 				var before := p.damage
 				if world.effects.cast(a, s, p, []) == "":
+					p.damage = clampf(before + (p.damage - before) * world.rules.enemy_damage / 100.0, 0.0, p.stat(&"max_hp", world.db))
 					p.note(&"hurt", 0.2)
 					return "%s lança %s! (%d de dano)" % [a.name, s.name, int(p.damage - before)]
-	var dealt := Combat.mitigate(u.attack_power() * ENEMY_POWER * _rand_factor(), p.stat(&"armor", world.db))
+	var dealt := Combat.mitigate(u.attack_power() * ENEMY_POWER * _rand_factor() * world.rules.enemy_damage / 100.0, p.stat(&"armor", world.db))
 	p.damage = minf(p.stat(&"max_hp", world.db), p.damage + dealt)
 	p.note(&"hurt", 0.2)
 	for m in [Progression.train(p, "max_hp", 1.0), Progression.train(p, "armor", 0.5)]:
@@ -234,7 +267,7 @@ func _end() -> String:
 			if not u.stolen.is_empty():
 				out.append("%s escapou levando: %s." % [u.display_name(), ", ".join(PackedStringArray(u.stolen.map(func(i: ItemInstance) -> String: return i.full_name(world.db))))])
 			continue
-		if u.surrendered:
+		if u.surrendered or u.captured:
 			continue
 		if u.hp() > 0.0:
 			continue

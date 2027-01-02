@@ -1,5 +1,6 @@
 class_name FactionGenerator extends RefCounted
 const PREFIXES: Array[String] = ["Clã", "Irmandade", "Ordem", "Bando", "Legião", "Corte", "Tribo", "Colônia"]
+const MAX_PART_CHANCE := 0.85
 const GENERIC_WORDS: Array[String] = ["do Cinza", "da Aurora", "do Vale Frio", "da Maré", "do Ferro Velho", "dos Quatro Ventos", "da Brasa"]
 
 static func _weighted_pick(items: Array, weights: Array, rng: RandomNumberGenerator) -> Variant:
@@ -54,6 +55,7 @@ static func generate(db: ContentDB, rng: RandomNumberGenerator, id: int, want: S
 			f.part_chances[k] = maxf(float(f.part_chances.get(k, 0.0)), chance)
 		for k: String in t.mutation_chances:
 			f.mutation_chances[k] = maxf(float(f.mutation_chances.get(k, 0.0)), clampf(float(t.mutation_chances[k]) * rng.randf_range(0.8, 1.2), 0.05, 1.0))
+	f.build_tiers(db)
 	match want:
 		&"hostil": f.rel = rng.randi_range(-70, -45)
 		&"neutra": f.rel = rng.randi_range(-15, 25)
@@ -87,11 +89,23 @@ static func _pick_item(db: ContentDB, f: Faction, category: StringName, rng: Ran
 ## Aplica a facção a um NPC já gerado: itens, corpo, mutações e magias.
 static func apply(db: ContentDB, rng: RandomNumberGenerator, f: Faction, npc: Actor) -> void:
 	npc.faction_id = f.id
-	# Corpo
+	# Corpo: por slot, tenta a peça principal e depois as aceitas. Quem não pega
+	# nenhuma fica com a anatomia dos próprios genes (ou sem a peça).
+	var by_slot := {}
 	for part_id: String in f.part_chances:
 		var def := db.part(StringName(part_id))
-		if def and rng.randf() < float(f.part_chances[part_id]):
-			npc.body.parts[def.slot] = def.id
+		if def:
+			if not by_slot.has(def.slot):
+				by_slot[def.slot] = []
+			by_slot[def.slot].append(part_id)
+	for slot: StringName in by_slot:
+		var ids: Array = by_slot[slot]
+		ids.sort_custom(func(a: String, b: String) -> bool: return int(f.part_tiers.get(a, 0)) > int(f.part_tiers.get(b, 0)))
+		for part_id: String in ids:
+			# Mesmo o traço "de todos" admite alguns que nascem diferentes
+			if rng.randf() < minf(float(f.part_chances[part_id]), MAX_PART_CHANCE):
+				npc.body.parts[slot] = StringName(part_id)
+				break
 	for m_id: String in f.mutation_chances:
 		if rng.randf() < float(f.mutation_chances[m_id]):
 			npc.body.add_mutation(StringName(m_id), db)
@@ -138,3 +152,23 @@ static func give_extras(db: ContentDB, rng: RandomNumberGenerator, npc: Actor) -
 		var item := ItemInstance.new(def.id)
 		item.qty = rng.randi_range(1, 3)
 		npc.add_item(item, db)
+
+## Quem é bem visto recebe mais e melhor; quem é mal visto perde equipamento.
+static func equip_by_standing(db: ContentDB, rng: RandomNumberGenerator, f: Faction, npc: Actor) -> void:
+	if npc.standing >= 40:
+		for category in [&"weapon", &"armor", &"head", &"boots"]:
+			if npc.equipped.has(String(category)):
+				for m: ModDef in db.all(&"ModDef"):
+					var item: ItemInstance = npc.equipped[String(category)]
+					if not item.mods.has(m.slot):
+						item.attach(m.id, db)
+						break
+			else:
+				var def := _pick_item(db, f, category, rng)
+				if def:
+					NpcGenerator.give_random_item(npc, def.id, db, rng)
+		give_extras(db, rng, npc)
+	elif npc.standing <= -20:
+		for category: String in ["armor", "head", "boots"]:
+			if npc.equipped.has(category):
+				npc.take_item(npc.equipped[category], 1)

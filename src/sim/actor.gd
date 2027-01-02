@@ -37,6 +37,14 @@ var skills: Array[Dictionary] = []
 var skill_offers: Array[Dictionary] = []
 var faction_id: int = -1
 var dead: bool = false
+## Lealdade à facção (-100..100): define o que ela lhe dá e se é rejeitado
+var standing := 0
+## Escravizado pela própria facção: sem equipamento e não luta por ela
+var slave := false
+## Facção que o expulsou ou de onde fugiu (-1 = nenhuma)
+var former_faction := -1
+## O jogador já viu esta pessoa
+var seen := false
 ## Preso na base do jogador
 var captive: bool = false
 ## Inimigo: ataca o jogador ao vê-lo
@@ -160,7 +168,7 @@ func to_dict() -> Dictionary:
 		"partner_id": partner_id, "resident": resident, "level": level, "xp": xp, "growth": growth.duplicate(),
 		"training": training.duplicate(), "habits": habits.duplicate(), "skills": skills.duplicate(true),
 		"skill_offers": skill_offers.duplicate(true), "faction_id": faction_id, "dead": dead, "captive": captive,
-		"hostile": hostile, "thief": thief}
+		"hostile": hostile, "thief": thief, "standing": standing, "slave": slave, "former_faction": former_faction, "seen": seen}
 
 static func from_dict(d: Dictionary, db: ContentDB) -> Actor:
 	var a := Actor.new()
@@ -202,6 +210,10 @@ static func from_dict(d: Dictionary, db: ContentDB) -> Actor:
 	a.skill_offers.assign(d.get("skill_offers", []))
 	a.faction_id = int(d.get("faction_id", -1))
 	a.dead = bool(d.get("dead", false))
+	a.standing = int(d.get("standing", 0))
+	a.slave = bool(d.get("slave", false))
+	a.former_faction = int(d.get("former_faction", -1))
+	a.seen = bool(d.get("seen", false))
 	a.captive = bool(d.get("captive", false))
 	a.hostile = bool(d.get("hostile", false))
 	a.thief = bool(d.get("thief", false))

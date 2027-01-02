@@ -44,16 +44,17 @@ MAGIA    efeitos | magias | lancar <magia#> [npc]
          magia nova [nome] | magia nome <nome> | magia add <efeito> <mag> [dur] [area] [self|touch|target]
          magia salvar | magia cancelar
 BASE     predios | base | construir <id> <x> <y> [girar] | demolir <x> <y>
-ANIMAIS  animais | observar <n> | cacar <n> | capturar <n> [item#] | domesticar c<n> [item#]
+ANIMAIS  animais | observar <n> | cacar <n> | capturar <n> [item#] | armadilha colocar/recolher | domesticar c<n> [item#]
          cruzar animal c<a> c<b> [atributo] | abater c<n> | soltar c<n>
 PLANTAS  plantas | plantar <item#> | colher <n> | cruzar planta <a> <b> [atributo]
 EVOLUIR  habilidades | escolher <n> | treinar <atributo> | treinar <npc> <atributo> | aprender <npc> [n]
          prisioneiros | libertar <npc>
+REGRAS   regras | regra <nome> <on|off> | regra <valor> <número> | regra padrao | beber | dormir (Survival)
 MENU     voltar | pausa (ou Esc) | pasta <saves|mods|logs|dados>
 SISTEMA  salvar [nome] | saves | carregar [n|nome] | renomear <n|nome> <novo> | apagar <n|nome>
          ia <off|player2|local|http> [url] [modelo] | ajuda"""
 
-const COMBAT_ALLOWED: Array[String] = ["atacar", "lancar", "fugir", "usar", "inv", "status", "magias", "ver", "ajuda", "corpo", "habilidades", "olhar"]
+const COMBAT_ALLOWED: Array[String] = ["atacar", "lancar", "fugir", "capturar", "usar", "inv", "status", "magias", "ver", "ajuda", "corpo", "habilidades", "olhar"]
 
 const INTRO := """Bem-vindo à sua base.
 Você começa com um terreno vazio, alguns itens e 100 materiais. Há pessoas por perto.
@@ -89,6 +90,10 @@ func execute(line: String) -> String:
 		out = _delete(" ".join(args))
 	elif cmd in ["menu", "voltar"]:
 		out = _navigate(cmd, args)
+	elif cmd == "regras":
+		out = _rules_text()
+	elif cmd == "regra":
+		out = _set_rule(_arg(args, 0), _arg(args, 1))
 	elif cmd == "pausa":
 		ui_request = "pausa"
 	elif cmd == "pasta":
@@ -97,6 +102,8 @@ func execute(line: String) -> String:
 		out = _create(cmd, args)
 	else:
 		out = _play(cmd, args)
+	if world.fainted:
+		out += "\n" + world.collapse()
 	if not _messages.is_empty():
 		out = "\n".join(_messages) + ("\n" + out if out else "")
 		_messages.clear()
@@ -153,6 +160,31 @@ func _navigate(cmd: String, args: PackedStringArray) -> String:
 		"lancar": focus_spell = value.to_int() - 1
 		"construir": focus_building = StringName(value)
 	return ""
+
+func _rules_text() -> String:
+	var lines: PackedStringArray = ["REGRAS DO MUNDO"]
+	for t: Array in WorldRules.TOGGLES:
+		lines.append("  %s (%s): %s" % [t[1], t[0], "ligada" if world.rules.get(t[0]) else "desligada"])
+	lines.append("  Mundo perdido: %d%%" % int(world.decay_level * 100.0))
+	for row: Array in WorldRules.VALUES:
+		lines.append("  %s (%s): %s" % [row[1], row[0], String.num(world.rules.get(row[0]))])
+	lines.append("  (regra <nome> <on|off> | regra <valor> <número> | regra padrao)")
+	return "\n".join(lines)
+
+func _set_rule(key: String, value: String) -> String:
+	if key == "padrao":
+		world.rules.reset_values()
+		return "Valores de balanceamento restaurados."
+	key = {"lentidao": "slow_factor", "prazo": "decay_days"}.get(key, key)
+	var row := WorldRules.value_row(key)
+	if not row.is_empty() and value.is_valid_float():
+		world.rules.set_value(key, value.to_float())
+		return "%s: %s." % [row[1], String.num(world.rules.get(key))]
+	if not WorldRules.is_toggle(key) or value not in ["on", "off"]:
+		return _rules_text()
+	world.set_rule(key, value == "on")
+	var label: String = WorldRules.TOGGLES.filter(func(t: Array) -> bool: return t[0] == key)[0][1]
+	return "%s %s." % [label, "ligado" if value == "on" else "desligado"]
 
 func _slots_text() -> String:
 	var saves := SaveSystem.list_saves(_dir())
@@ -302,7 +334,7 @@ func _summary(npc: Actor) -> String:
 	var f := world.faction_of(npc)
 	return "  #%d %s (%s, %d anos, nv %d) disposição %d%s%s%s" % [npc.id, npc.name, arch.display_name if arch else "nascido na base",
 		int(npc.age), npc.level, npc.relationship.disposition, " [morador]" if npc.resident else "",
-		" [%s]" % f.name if f else "", " [PRISIONEIRO]" if npc.captive else (" [hostil]" if world.is_hostile(npc) else "")]
+		" [%s]" % f.name if f else "", " [PRISIONEIRO]" if npc.captive else (" [hostil]" if world.is_hostile(npc) else " [escravizado]" if npc.slave else "")]
 
 func _status() -> String:
 	var p := world.player
@@ -357,7 +389,7 @@ const PAGE_OF := {
 	"construir": "construir", "demolir": "construir", "status": "personagem", "corpo": "personagem",
 	"locais": "viajar", "faccoes": "viajar", "explorar": "explorar", "animais": "animais", "plantas": "plantas",
 	"habilidades": "evoluir", "prisioneiros": "evoluir", "escolher": "evoluir", "treinar": "evoluir",
-	"observar": "animais", "cacar": "animais", "capturar": "animais", "domesticar": "animais", "abater": "animais", "soltar": "animais",
+	"observar": "animais", "cacar": "animais", "capturar": "animais", "armadilha": "animais", "domesticar": "animais", "abater": "animais", "soltar": "animais",
 	"colher": "plantas", "plantar": "plantas",
 }
 
@@ -392,6 +424,8 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 	_follow(cmd, args)
 	match cmd:
 		"ajuda": return HELP_GAME
+		"beber": return world.drink() if world.rules.survival else "Só no modo Survival."
+		"dormir": return world.sleep() if world.rules.survival else "Só no modo Survival."
 		"status": return _status()
 		"corpo": return p.body.describe(db)
 		"olhar", "npcs", "moradores":
@@ -424,6 +458,8 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 			if npc is String:
 				return npc
 			var spent := world.travel(world.population.positions[npc.id - 1])
+			if world.fainted:
+				return "Você não aguenta a caminhada."
 			# O alvo pode ter andado durante a viagem; você o alcança
 			world.player_pos = world.population.positions[npc.id - 1]
 			world.sync_current_location()
@@ -551,7 +587,15 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 		"animais": return Ranch.new(world).list()
 		"observar": return Ranch.new(world).observe(first.to_int() - 1)
 		"cacar", "caçar": return Ranch.new(world).hunt(first.to_int() - 1)
-		"capturar": return Ranch.new(world).capture(first.to_int() - 1, _item(_arg(args, 1)))
+		"capturar":
+			if world.combat != null:
+				return world.combat.player_capture(first.to_int() - 1, _item(_arg(args, 1)))
+			return Ranch.new(world).capture(first.to_int() - 1, _item(_arg(args, 1)))
+		"armadilha":
+			match first:
+				"colocar": return Traps.new(world).place()
+				"recolher": return Traps.new(world).collect()
+			return "Uso: armadilha colocar | armadilha recolher"
 		"domesticar": return Ranch.new(world).domesticate(_idx(first), _item(_arg(args, 1)))
 		"abater": return Ranch.new(world).slaughter(_idx(first))
 		"soltar": return Ranch.new(world).release(_idx(first))

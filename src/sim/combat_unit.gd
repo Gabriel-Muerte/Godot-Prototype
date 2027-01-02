@@ -6,6 +6,8 @@ var db: ContentDB
 var fled := false
 var fleeing := false     # fugirá na próxima rodada (ladrão que já roubou)
 var surrendered := false
+## Animal levado para o curral no meio da luta
+var captured := false
 var stolen: Array[ItemInstance] = []
 ## Veio da população do mundo (não é um inimigo "avulso")
 var from_population := false
@@ -33,7 +35,7 @@ func max_hp() -> float:
 	return actor.stat(&"max_hp", db) if actor else animal.max_hp(db)
 
 func alive() -> bool:
-	return hp() > 0.0 and not fled and not surrendered
+	return hp() > 0.0 and not fled and not surrendered and not captured
 
 func armor() -> float:
 	return actor.stat(&"armor", db) if actor else animal.armor(db)
@@ -54,6 +56,8 @@ func take(amount: float) -> float:
 	return real
 
 func status() -> String:
+	if captured:
+		return " [capturado]"
 	if fled:
 		return " [fugiu]"
 	if surrendered:

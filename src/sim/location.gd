@@ -9,6 +9,8 @@ var area_id: StringName
 var faction_id: int = -1
 var discovered: bool = false
 var explored: int = 0
+## Levado pelo Decaying World
+var gone := false
 ## Base de facção: construções (formato BaseGrid.to_dict)
 var layout: Dictionary = {}
 ## IDs de Location vizinhas (grafo não-direcionado). A base do jogador
@@ -19,7 +21,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "kind": kind, "name": name, "pos": [pos.x, pos.y],
 		"area_id": area_id, "faction_id": faction_id,
-		"discovered": discovered, "explored": explored,
+		"discovered": discovered, "explored": explored, "gone": gone,
 		"layout": layout.duplicate(true),
 		"neighbors": neighbors.duplicate(),
 	}
@@ -34,6 +36,7 @@ static func from_dict(d: Dictionary) -> Location:
 	l.faction_id = int(d.faction_id)
 	l.discovered = bool(d.discovered)
 	l.explored = int(d.explored)
+	l.gone = bool(d.get("gone", false))
 	l.layout = d.layout.duplicate(true) if d.has("layout") else {}
 	for n in d.get("neighbors", []):
 		l.neighbors.append(int(n))

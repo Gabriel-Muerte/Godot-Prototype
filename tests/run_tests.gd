@@ -30,6 +30,9 @@ func _init() -> void:
 
 	_new_rules(db)
 	_appearance(db)
+	_world_rules(db)
+	_capture_and_society(db)
+	_politics(db)
 	print("%d verificações, %d falhas" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -116,7 +119,7 @@ func _world(db: ContentDB) -> void:
 	var w := World.new(db, 11)
 	w.start(300)
 	for npc in w.population.actors:
-		check(npc.is_adult(), "NPC gerado é adulto")
+		check(npc.is_adult() or npc.faction_id >= 0 or npc.former_faction >= 0, "só as facções têm crianças")
 	check(w.nearby().size() >= 4, "vizinhança")
 	var brute := w.population.actors.filter(func(a: Actor) -> bool: return w.population.positions[a.id - 1].distance_to(w.player_pos) <= 25.0).size()
 	check(w.population.nearby(w.player_pos, 25.0).size() == brute, "spatial hash = força bruta")
@@ -131,6 +134,7 @@ func _world(db: ContentDB) -> void:
 	check(npc.resident, "recrutado")
 	check(w.romance(npc).begins_with("Você e "), "romance")
 	check(w.plan_child(npc).begins_with("Vocês esperam"), "gravidez")
+	w.rules.birth_days = 0  # sem adultos novos das facções neste teste
 	var total := w.population.actors.size()
 	w.advance(24.0 * 31)
 	check(w.population.actors.size() == total + 1, "nascimento")
@@ -214,16 +218,14 @@ func _content2(db: ContentDB) -> void:
 
 func _factions(db: ContentDB) -> void:
 	var w := _fresh(db)
-	check(w.factions.size() == 7 and w.locations.size() >= 19, "mundo gera facções e lugares")
+	check(w.factions.values().filter(func(f: Faction) -> bool: return f.origin_id < 0).size() == 7 and w.locations.size() >= 19, "mundo gera facções e lugares")
 	check(w.factions.values().any(func(f: Faction) -> bool: return f.is_hostile()) and w.factions.values().any(func(f: Faction) -> bool: return not f.is_hostile()), "facções hostis e neutras")
 	check(w.locations.all(func(l: Location) -> bool: return not l.discovered), "tudo começa não descoberto")
 	for f: Faction in w.factions.values():
 		var members := w.faction_members(f.id)
-		check(members.size() >= 4, "facção tem membros")
-		for part_id: String in f.part_chances:
-			if float(f.part_chances[part_id]) >= 0.999:
-				var slot := db.part(StringName(part_id)).slot
-				check(members.all(func(a: Actor) -> bool: return a.body.parts.get(slot) == StringName(part_id)), "todos os membros de %s têm %s" % [f.name, part_id])
+		check(members.size() >= (3 if f.origin_id < 0 else 1), "facção tem membros")
+		if f.origin_id < 0:
+			check(f.part_chances.is_empty() or f.part_tiers.values().has(Faction.TIER_MAIN), "%s tem peça principal" % f.name)
 		var loc: Location = w.locations[f.location_id]
 		var grid := BaseGrid.new(db)
 		grid.load_dict(loc.layout)
@@ -486,7 +488,8 @@ func _farming_and_ranch(db: ContentDB) -> void:
 	w.plots[0].attrs.yield = 1.0
 	w.plots[1].attrs.yield = 1.0
 	var gen_yield := 1.0
-	for round_i in 4:
+	# Várias rodadas: o ganho do objetivo precisa vencer a variação aleatória
+	for round_i in 8:
 		for p: Plant in w.plots:
 			p.age_days = 99
 			p.pollinated = false
@@ -684,7 +687,7 @@ func _saves(db: ContentDB) -> void:
 	var upgraded := SaveSystem.from_dict(old, db)
 	check(upgraded != null and upgraded.locations.is_empty(), "save v1 carrega")
 	upgraded.generate_content()
-	check(upgraded.factions.size() == 7, "save v1 recebe facções e áreas")
+	check(upgraded.factions.values().filter(func(f: Faction) -> bool: return f.origin_id < 0).size() == 7, "save v1 recebe facções e áreas")
 	for sv in SaveSystem.list_saves(c.save_path.get_base_dir()):
 		DirAccess.remove_absolute(sv.path)
 
@@ -993,3 +996,295 @@ func _appearance(db: ContentDB) -> void:
 	body.parts[&"pele"] = &"pele_lisa"
 	body.parts[&"cauda"] = &"cauda_felina"
 	check(f.appearance_opinion(body, db) == 15, "detecta peça pelo id")
+
+func _world_rules(db: ContentDB) -> void:
+	var c := Commands.new(db, 21)
+	c.execute("regra horde on")
+	check(c.world.rules.horde, "regra ligada ainda na criação")
+	c.execute("confirmar")
+	var w := c.world
+	w.hazards = false
+
+	# Horde: só quando o jogador é atacado
+	w.start_combat(EnemyFactory.group(w, 1), false, "t")
+	check(w.combat.enemies.size() >= 5, "horda reforça o ataque")
+	w.combat = null
+	w.start_combat(EnemyFactory.group(w, 1), true, "t")
+	check(w.combat.enemies.size() == 1, "sem horda quando você ataca")
+	w.combat = null
+	c.execute("regra horde off")
+
+	# Against the Heavens: hostil sem alterar a relação, e reversível
+	var member: Actor = w.population.actors.filter(func(a: Actor) -> bool:
+		var f := w.faction_of(a)
+		return f != null and f.rel > 0 and a.relationship.disposition > -60 and not a.hostile)[0]
+	var f := w.faction_of(member)
+	c.execute("regra heavens on")
+	check(w.is_hostile(member), "membro de facção hostil")
+	member.resident = true
+	check(not w.is_hostile(member), "morador não vira hostil")
+	member.resident = false
+	c.execute("regra heavens off")
+	check(not w.is_hostile(member) or f.is_hostile(), "desligar devolve a relação")
+
+	# Slow World
+	var train := w.training_multiplier()
+	w.player.mana_spent = 80.0
+	w.advance(1.0)
+	var fast := 80.0 - w.player.mana_spent
+	c.execute("regra lentidao 4")
+	c.execute("regra slow on")
+	w.player.mana_spent = 80.0
+	w.advance(1.0)
+	check(is_equal_approx(80.0 - w.player.mana_spent, fast / 4.0), "mana 4x mais lenta")
+	check(is_equal_approx(w.training_multiplier(), train / 4.0) and w.gestation_days() == World.GESTATION_DAYS * 4, "treino e gestação lentos")
+	var plant := Plant.wild(db, &"raiz_doce", w.rng)
+	w.plots.append(plant)
+	for i in 8:
+		Farming.new(w).daily()
+	check(plant.age_days == 2, "planta cresce 4x mais devagar")
+	w.plots.clear()
+	w.sightings.clear()
+	c.execute("regra slow off")
+
+	# Survival
+	c.execute("regra survival on")
+	w.advance(10.0)
+	check(w.needs.saciedade < 100.0 and w.needs.hidratacao < w.needs.saciedade, "barras caem")
+	check(w.drink_block() != "", "base sem poço não tem água")
+	w.materials = 500
+	check(w.build(&"poco", 0, 0).begins_with("Construção"), "construir poço")
+	c.execute("beber")
+	check(w.needs.hidratacao > 99.0, "beber enche a sede")
+	w.needs.saciedade = 10.0
+	var meat := ItemInstance.new(&"carne")
+	w.player.add_item(meat, db)
+	w.use_item(meat)
+	check(w.needs.saciedade > 30.0, "comer sacia")
+	w.needs.energia = 5.0
+	c.execute("dormir")
+	check(w.needs.energia > 55.0, "dormir recupera energia")
+	w.needs.saciedade = 0.0
+	w.needs.hidratacao = 0.0
+	w.player.damage = w.player.stat(&"max_hp", db) - 1.0
+	var out := c.execute("esperar 24")
+	check(out.contains("desmaia") and w.player.hp(db) > 0.0 and w.at_base() and not w.fainted, "desmaio por fome")
+	check(_menu_cmds(Menus.build(c)).any(func(o: Dictionary) -> bool: return o.cmd == "dormir"), "menu tem sobrevivência")
+
+	# Save
+	c.execute("regra heavens on")
+	var loaded := SaveSystem.from_dict(JSON.parse_string(JSON.stringify(SaveSystem.to_dict(w))), db)
+	check(loaded.rules.to_dict() == w.rules.to_dict() and is_equal_approx(loaded.needs.energia, w.needs.energia), "regras salvas")
+	var old := SaveSystem.to_dict(w)
+	old.erase("rules")
+	old.erase("needs")
+	check(not SaveSystem.from_dict(JSON.parse_string(JSON.stringify(old)), db).rules.survival, "save antigo carrega sem regras")
+	c.execute("regra survival off")
+	c.execute("regra heavens off")
+
+	# Decaying World
+	c.execute("regra prazo 30")
+	c.execute("regra decay on")
+	var items := w.player.inventory.size()
+	var resident: Actor = w.population.actors.filter(func(a: Actor) -> bool: return not a.dead)[0]
+	resident.resident = true
+	for i in 15:
+		w.advance(24.0)
+	var half := w.locations.filter(func(l: Location) -> bool: return not l.gone)
+	check(half.size() > 0 and half.size() < w.locations.size(), "metade: alguns lugares restam")
+	check(half.all(func(l: Location) -> bool: return not w.path_between(World.BASE_LOCATION_ID, l.id).is_empty() or not l.discovered), "restantes continuam alcançáveis")
+	for i in 16:
+		w.advance(24.0)
+	check(is_equal_approx(w.decay_level, 1.0) and w.locations.all(func(l: Location) -> bool: return l.gone), "não sobra lugar")
+	check(w.factions.is_empty(), "não sobra facção")
+	check(w.population.actors.all(func(a: Actor) -> bool: return a.dead or a.resident or a.captive), "só moradores")
+	check(not resident.dead and w.player.inventory.size() == items and w.base.has_tag(&"agua"), "base e itens ficam")
+
+	var ui: Control = load("res://src/text/main.tscn").instantiate()
+	root.add_child(ui)
+	if ui.commands == null:
+		ui._ready()
+	ui.new_game()
+	ui.show_pause()
+	ui.show_rules()
+	check(ui._shown == "regras" and ui._overlay_box.get_child_count() == 9, "tela de regras")
+	ui.show_balance()
+	var spin: SpinBox = ui._overlay_box.find_child("trap_cost", true, false)
+	spin.value = 33
+	spin.value_changed.emit(33.0)  # fora da árvore o Range não emite sozinho
+	check(ui.commands.world.rules.trap_cost == 33, "campo de balanceamento aplica")
+	ui._escape()
+	check(ui._shown == "regras", "Esc volta às regras")
+	ui._apply_rule("regra survival on")
+	check(ui.commands.world.rules.survival, "tela aplica a regra")
+	ui._escape()
+	check(ui._shown == "pausa", "Esc volta à pausa")
+	ui.queue_free()
+
+func _capture_and_society(db: ContentDB) -> void:
+	var c := Commands.new(db, 33)
+	c.execute("confirmar")
+	var w := c.world
+	w.hazards = false
+	w.materials = 1000
+	check(w.build(&"curral", 0, 0).begins_with("Construção"), "curral para os testes")
+
+	# Capturar enfraquecido
+	var area := db.area(&"planicie")
+	var beast := AnimalGenerator.generate(db, AnimalGenerator.pick_species(db, area, w.rng), area, w.rng)
+	w.start_combat([CombatUnit.of_animal(beast, db)], true, "t")
+	check(w.combat.capture_block(w.combat.enemies[0]) != "", "animal inteiro não é capturado")
+	beast.damage = beast.max_hp(db) - 1.0
+	c.execute("regra capture_bonus 50")
+	for i in 40:
+		if w.combat == null:
+			break
+		w.player.damage = 0.0
+		c.execute("capturar 1")
+	check(w.combat == null and w.livestock.has(beast), "animal enfraquecido capturado")
+
+	# Armadilha: só animais que fugiriam
+	c.execute("regra trap_chance 100")
+	check(c.execute("armadilha colocar").begins_with("Armadilha armada"), "armar")
+	for i in 5:
+		Traps.new(w).daily()
+	check(not w.traps[0].animal.is_empty(), "armadilha pega")
+	check(Animal.from_dict(w.traps[0].animal).attitude(db, false, 0.2) == &"foge", "só ariscos")
+	var before := w.livestock.size()
+	c.execute("armadilha recolher")
+	check(w.livestock.size() == before + 1, "recolher leva ao curral")
+
+	# Valores personalizados
+	c.execute("regra hunger_rate 99")
+	check(w.rules.hunger_rate == 10.0, "limite do valor")
+	c.execute("regra padrao")
+	check(w.rules.trap_chance == 35 and w.rules.hunger_rate == 2.0, "padrões")
+
+	# Preferência de partes e lealdade
+	var f := Faction.new()
+	f.id = 80
+	f.traits.assign([&"bestiais", &"arcanos"])
+	f.part_chances = {"orelhas_felinas": 1.0, "cauda_felina": 1.0, "orelhas_elficas": 0.6}
+	f.build_tiers(db)
+	check(f.part_tiers["orelhas_felinas"] == Faction.TIER_MAIN and f.part_tiers["orelhas_elficas"] == Faction.TIER_OK, "tiers sem conflito")
+	var good := Body.new()
+	var slot_ear: StringName = db.part(&"orelhas_felinas").slot
+	var slot_tail: StringName = db.part(&"cauda_felina").slot
+	good.parts = {slot_ear: &"orelhas_felinas", slot_tail: &"cauda_felina"}
+	var second := Body.new()
+	second.parts = {slot_ear: &"orelhas_elficas", slot_tail: &"cauda_felina"}
+	check(f.standing_for(good, db) > f.standing_for(second, db) and f.standing_for(second, db) > 0, "principal vale mais que aceita")
+	check(f.standing_for(Body.new(), db) <= -30, "sem as peças")
+
+	# Rejeição, pais fugindo e facção de exilados
+	var origin: Faction = w.factions.values().filter(func(x: Faction) -> bool: return x.origin_id < 0)[0]
+	for other: Faction in w.factions.values():
+		if other.origin_id == origin.id:
+			w.factions.erase(other.id)
+	origin.traits.assign([&"bestiais", &"saqueadores"])
+	origin.part_chances = f.part_chances.duplicate()
+	origin.build_tiers(db)
+	var society := FactionSociety.new(w)
+	var base := w.locations[origin.location_id].pos
+	var family: Array = []
+	for i in 9:
+		var npc := NpcGenerator.generate(db, w.rng, &"", origin)
+		w.population.add(npc, base)
+		npc.body.parts = good.parts.duplicate()
+		npc.body.mutations.clear()
+		npc.standing = 50
+		family.append(npc)
+	var child: Actor = family[0]
+	child.parents.assign([family[1].id])
+	child.body.parts = {}
+	child.standing = -80
+	society.judge(child, origin)
+	check(child.faction_id != origin.id and family[1].faction_id != origin.id and family[1].former_faction == origin.id, "pai foge com o filho")
+	var alone: Actor = family[2]
+	alone.body.parts = {}
+	alone.standing = -80
+	society.judge(alone, origin)
+	check(alone.slave and not w.is_hostile(alone), "saqueadores escravizam")
+	w.rules.exile_size = 2
+	society._form_exile_factions()
+	var refuge := society._refuge_of(origin.id)
+	check(refuge != null and refuge.relations[origin.id] < 0 and child.faction_id == refuge.id, "facção de exilados rival")
+	check(not w.path_between(World.BASE_LOCATION_ID, refuge.location_id).is_empty() or not w.locations[refuge.location_id].discovered, "refúgio no mapa")
+
+	var loaded := SaveSystem.from_dict(JSON.parse_string(JSON.stringify(SaveSystem.to_dict(w))), db)
+	check(loaded.factions[refuge.id].relations[origin.id] == -60 and loaded.traps.size() == w.traps.size() \
+		and loaded.actor_by_id(alone.id).slave, "sociedade e armadilhas salvas")
+	for i in 60:
+		w.advance(24.0)
+	check(w.factions.values().all(func(x: Faction) -> bool: return w.faction_members(x.id).size() <= 25), "nascimentos controlados")
+
+func _politics(db: ContentDB) -> void:
+	var c := Commands.new(db, 44)
+	c.execute("confirmar")
+	var w := c.world
+	w.hazards = false
+	var politics := FactionPolitics.new(w)
+
+	# Crianças: existem, sem equipamento, nunca hostis nem atacáveis
+	var kids := w.population.actors.filter(func(a: Actor) -> bool: return not a.is_adult() and not a.dead)
+	check(not kids.is_empty(), "há crianças nas facções")
+	check(kids.all(func(a: Actor) -> bool: return a.equipped.is_empty() and not w.is_hostile(a) and w.social.can_romance(w.player, a) != ""), "crianças protegidas")
+	check(w.begin_attack(kids[0]).contains("criança") and w.combat == null, "jogador não ataca criança")
+	for f: Faction in w.factions.values():
+		check(politics.fighters(f).all(func(a: Actor) -> bool: return a.is_adult()), "só adultos lutam")
+
+	# Atavismo / mutação
+	var a: Actor = w.population.actors[0]
+	var b: Actor = w.population.actors[1]
+	b.body = Body.from_dict(a.body.to_dict())
+	w.rules.atavism_chance = 100
+	var child := w.make_child(a, b)
+	check(child.body.flags.has("born_different") and child.body.parts.keys().any(func(slot: StringName) -> bool: return child.body.parts[slot] != a.body.parts.get(slot, &"")), "nasce diferente de pais idênticos")
+	w.rules.atavism_chance = 0
+	check(not w.make_child(a, b).body.flags.has("born_different"), "chance zero")
+
+	# Alianças
+	var list: Array = w.factions.values()
+	var lines := politics.atrocity(0, "matar_crianca")
+	check(not lines.is_empty() and politics.allied_against(list[0].id, 0) and list[0].is_hostile(), "aliança contra o jogador")
+	var loaded := SaveSystem.from_dict(JSON.parse_string(JSON.stringify(SaveSystem.to_dict(w))), db)
+	check(loaded.alliances.size() == 1 and loaded.factions[list[0].id].forced_hostile, "aliança salva")
+	w.hours += 24.0 * (w.rules.alliance_days + 1)
+	politics.daily()
+	check(w.alliances.is_empty() and not list[0].forced_hostile, "aliança expira")
+
+	# Destruição e escravos vistos
+	var winner: Faction = w.factions.values()[0]
+	var loser: Faction = w.factions.values()[1]
+	var seen: Array = politics.fighters(loser)
+	for m: Actor in seen:
+		m.seen = true
+	var home := loser.location_id
+	politics.destroy(loser, winner)
+	check(not w.factions.has(loser.id) and w.locations[home].kind == &"area", "facção some e vira ruína")
+	check(seen.any(func(m: Actor) -> bool: return m.slave and m.faction_id == winner.id), "vistos viram escravos")
+	Exploration.new(w).known_locations()
+
+	# Vingança por filhote
+	var young := AnimalGenerator.generate(db, db.all(&"AnimalSpeciesDef")[0].id, db.area(&"planicie"), w.rng)
+	young.young = true
+	var out: PackedStringArray = []
+	w.resolve_defeat(CombatUnit.of_animal(young, db), true, out)
+	check(w.vendettas.any(func(v: Dictionary) -> bool: return int(v.target) == 0), "caçar filhote gera perseguição")
+	w.hazards = true
+	w.player_pos = Vector2(5, 5)
+	w.current_location_id = -99
+	for i in 60:
+		Vendetta.new(w).daily()
+		if w.combat != null:
+			break
+	check(w.combat != null and w.combat.enemies[0].animal != null, "os adultos atacam")
+	w.combat = null
+	w.hazards = false
+
+	# Um ano de política sem quebrar
+	w.alliances.clear()
+	for i in 360:
+		w.advance(24.0)
+	check(w.locations.all(func(l: Location) -> bool: return l.faction_id < 0 or w.factions.has(l.faction_id)), "lugares consistentes")
+	check(Menus.build(c).has("sections"), "menu abre depois das guerras")

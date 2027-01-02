@@ -50,6 +50,7 @@ func capture_chance(a: Animal, bonus: float) -> float:
 	var chance := 0.6 + (w.player.stat(&"animal_handling", w.db) - 10.0) * 0.025 + bonus
 	chance += float(t.curiosity) * 0.2 + float(t.docility) * 0.2 - float(t.fear) * 0.35 - float(t.aggression) * 0.3 - float(t.territory) * 0.1
 	chance -= (def.size - 1.0) * 0.1
+	chance += w.rules.capture_bonus / 100.0
 	chance += (a.damage / maxf(1.0, a.max_hp(w.db))) * 0.4
 	return clampf(chance, 0.05, 0.95)
 
@@ -103,7 +104,7 @@ func domesticate(index: int, food: ItemInstance) -> String:
 			return "Esse alimento não serve para esse animal."
 		gain *= 1.6
 		w.player.take_item(food, 1)
-	gain *= (0.5 + float(a.traits.docility)) / def.tame_difficulty
+	gain *= (0.5 + float(a.traits.docility)) / def.tame_difficulty / w.rules.time_factor()
 	a.tame = minf(100.0, a.tame + gain)
 	a.traits.aggression = maxf(0.0, float(a.traits.aggression) - 0.02)
 	a.traits.fear = maxf(0.0, float(a.traits.fear) - 0.03)
@@ -129,7 +130,7 @@ func breed(a_index: int, b_index: int, goal: String) -> String:
 		return "Atributos: %s." % ", ".join(PackedStringArray(a.attrs.keys()))
 	if w.livestock.size() + w.breeding.size() >= capacity():
 		return "Sem espaço no curral para o filhote."
-	var days := BREED_DAYS - (2 if w.base.has_tag(&"pesquisa") else 0)
+	var days := roundi((BREED_DAYS - (2 if w.base.has_tag(&"pesquisa") else 0)) * w.rules.time_factor())
 	var kid := AnimalGenerator.offspring(w.db, a, b, goal, w.rng)
 	w.breeding.append({"due_day": w.day() + days, "child": kid.to_dict()})
 	w.player.note(&"tame", 2.0)
@@ -159,7 +160,7 @@ func daily() -> PackedStringArray:
 			continue
 		var def := w.db.species(a.species)
 		for item_id: String in def.products:
-			var qty := roundi(float(def.products[item_id]) * float(a.attrs.get("fertility", 1.0)) * (1.0 if w.rng.randf() < 0.7 else 0.0))
+			var qty := roundi(float(def.products[item_id]) * float(a.attrs.get("fertility", 1.0)) * (1.0 if w.rng.randf() < 0.7 / w.rules.time_factor() else 0.0))
 			if qty > 0:
 				var it := ItemInstance.new(StringName(item_id))
 				it.qty = qty

@@ -35,6 +35,23 @@ var plots: Array[Plant] = []               # plantas cultivadas
 var stash: Array[ItemInstance] = []        # armazém da base (protegido de roubo)
 ## Emboscadas ao viajar/esperar e invasões da base. A interface liga; os testes de regras ficam determinísticos.
 var hazards := false
+# --- regras do mundo --------------------------------------------------------
+var rules := WorldRules.new()
+## Barras do modo Survival (100 = satisfeito)
+var needs := {"saciedade": 100.0, "hidratacao": 100.0, "energia": 100.0}
+## A vida chegou a zero por fome ou sede; resolvido ao fim do comando (ver `collapse`)
+var fainted := false
+var sleeping := false
+## Decaying World: 0 = mundo inteiro, 1 = só resta a base
+var decay_level := 0.0
+var produce_progress := 0.0
+## Armadilhas armadas: {location, animal (vazio enquanto nada caiu)}
+var traps: Array[Dictionary] = []
+## Alianças temporárias: {members: [ids], against: id da facção (0 = jogador), until: dia}
+var alliances: Array[Dictionary] = []
+## Animais atrás de vingança: {species, target (0 = jogador, senão id do NPC), until: dia}
+var vendettas: Array[Dictionary] = []
+const LOW_NEED := 20.0
 
 func _init(content: ContentDB, seed_value := 1) -> void:
 	db = content
@@ -73,7 +90,10 @@ func start(npc_count := 60) -> void:
 	generate_content()
 
 func nearby() -> Array[Actor]:
-	return population.nearby(player_pos, TALK_RADIUS)
+	var out := population.nearby(player_pos, TALK_RADIUS)
+	for a in out:
+		a.seen = true
+	return out
 
 func residents() -> Array[Actor]:
 	return population.actors.filter(func(a: Actor) -> bool: return a.resident and not a.dead and not a.captive)
@@ -82,6 +102,7 @@ func residents() -> Array[Actor]:
 func generate_content() -> void:
 	if locations.is_empty():
 		WorldGenerator.generate(self)
+	apply_rules()
 
 func at_base() -> bool:
 	return current_location_id == BASE_LOCATION_ID and player_pos.distance_to(BASE_POS) <= 8.0
@@ -127,7 +148,7 @@ func reachable_neighbors() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if current_location_id == BASE_LOCATION_ID:
 		for loc in locations:
-			if loc.neighbors.has(BASE_LOCATION_ID):
+			if loc.neighbors.has(BASE_LOCATION_ID) and not loc.gone:
 				out.append(_neighbor_info(loc))
 	elif current_location_id >= 0 and current_location_id < locations.size():
 		var cur := current_location()
@@ -135,7 +156,7 @@ func reachable_neighbors() -> Array[Dictionary]:
 			if neighbor_id == BASE_LOCATION_ID:
 				out.append({"id": BASE_LOCATION_ID, "name": "Sua base",
 					"hours": travel_hours(BASE_POS), "discovered": true, "kind": &"base"})
-			elif neighbor_id >= 0 and neighbor_id < locations.size():
+			elif neighbor_id >= 0 and neighbor_id < locations.size() and not locations[neighbor_id].gone:
 				out.append(_neighbor_info(locations[neighbor_id]))
 	return out
 
@@ -162,6 +183,8 @@ func can_travel_to(location_id: int) -> String:
 	if location_id < 0 or location_id >= locations.size():
 		return "Local inválido."
 	var target := locations[location_id]
+	if target.gone:
+		return "Este lugar não existe mais."
 	if not target.discovered:
 		return "Você ainda não descobriu este lugar."
 	if current_location_id == BASE_LOCATION_ID:
@@ -184,7 +207,7 @@ func travel_to_location(location_id: int) -> String:
 	current_location_id = location_id
 	sightings.clear()
 	advance(spent)
-	if hazards and combat == null and not at_base() and rng.randf() < minf(0.35, spent * 0.05):
+	if hazards and combat == null and not fainted and not at_base() and rng.randf() < minf(0.35, spent * 0.05) * abundance():
 		var units := EnemyFactory.group(self, rng.randi_range(1, 2))
 		message.emit(start_combat(units, false, "Você é emboscado no caminho: %s!" % EnemyFactory.describe_group(units)))
 	if location_id == BASE_LOCATION_ID:
@@ -203,7 +226,7 @@ func path_between(from_id: int, to_id: int) -> Array[int]:
 		for neighbor_id in _neighbors_of(node):
 			if visited.has(neighbor_id):
 				continue
-			if neighbor_id != BASE_LOCATION_ID and (neighbor_id < 0 or neighbor_id >= locations.size() or not locations[neighbor_id].discovered):
+			if neighbor_id != BASE_LOCATION_ID and (neighbor_id < 0 or neighbor_id >= locations.size() or not locations[neighbor_id].discovered or locations[neighbor_id].gone):
 				continue
 			var next_path: Array = path.duplicate()
 			next_path.append(neighbor_id)
@@ -249,12 +272,18 @@ func recruit_threshold(a: Actor) -> int:
 	return social.recruit_threshold(player) - appearance_bonus(a)
 
 func is_hostile(a: Actor) -> bool:
+	# Crianças nunca contam como inimigas
+	if not a.is_adult():
+		return false
 	# Moradores e prisioneiros já conhecem você: a aparência não os torna hostis
 	var seen := a.relationship.disposition if a.resident or a.captive else attitude(a)
 	if a.hostile or seen <= -60:
 		return true
 	var f := faction_of(a)
-	return f != null and f.is_hostile()
+	if f == null or a.slave and not a.resident:
+		return false
+	# Quem já está na sua base não é afetado por "Against the Heavens"
+	return f.rel <= Faction.HOSTILE_AT if a.resident or a.captive else f.is_hostile()
 
 func is_harmful(spell: Dictionary) -> bool:
 	return spell.components.any(func(c: Dictionary) -> bool:
@@ -262,7 +291,8 @@ func is_harmful(spell: Dictionary) -> bool:
 		return e != null and EffectSystem.HARMFUL.has(e.handler))
 
 func training_multiplier() -> float:
-	return 1.0 + 0.5 * minf(2.0, float(base.count_tag(&"treinamento"))) if at_base() else 1.0
+	var bonus := 1.0 + 0.5 * minf(2.0, float(base.count_tag(&"treinamento"))) if at_base() else 1.0
+	return bonus / rules.time_factor()
 
 func give_xp(amount: int) -> String:
 	return "\n".join(Progression.gain_xp(player, amount, db, rng))
@@ -276,25 +306,34 @@ func advance(amount: float) -> void:
 		remaining -= dt
 		population.step(dt, player_pos, base.restore_rates(residents().size()), rng, effects)
 		effects.tick(player, dt)
-		player.mana_spent = maxf(0.0, player.mana_spent - player.stat(&"mana_regen", db) * dt)
+		var slow := rules.time_factor()
+		var starving := rules.survival and _drain_needs(dt)
+		if not (rules.survival and needs.energia <= 0.0):
+			player.mana_spent = maxf(0.0, player.mana_spent - player.stat(&"mana_regen", db) * dt / slow)
 		var heal := player.stat(&"hp_regen", db) + (3.0 * minf(2.0, float(base.count_tag(&"medicina"))) if at_base() else 0.0)
-		player.damage = maxf(0.0, player.damage - heal * dt)
+		if not starving:
+			player.damage = maxf(0.0, player.damage - heal * dt / slow)
 		if day() != before:
 			_new_day()
 		if combat != null:
 			break  # uma emboscada interrompe o que você fazia
+		if fainted:
+			break
 
 func _new_day() -> void:
 	for def in base.defs():
-		materials += int(def.produces.get("materials", 0))
+		produce_progress += int(def.produces.get("materials", 0)) / rules.time_factor()
+	var produced := int(produce_progress + 0.0001)
+	materials += produced
+	produce_progress -= produced
 	player.age += 1.0 / DAYS_PER_YEAR
 	for npc in population.actors:
 		if npc.dead:
 			continue
 		npc.age += 1.0 / DAYS_PER_YEAR
 		npc.relationship.daily.clear()
-		npc.damage = maxf(0.0, npc.damage - 30.0)
-		npc.mana_spent = 0.0
+		npc.damage = maxf(0.0, npc.damage - 30.0 / rules.time_factor())
+		npc.mana_spent *= 1.0 - 1.0 / rules.time_factor()
 		if npc.resident:
 			var happy := population.happiness(npc.id)
 			npc.relationship.change(1 if happy > 60.0 else -2 if happy < 30.0 else 0)
@@ -306,6 +345,16 @@ func _new_day() -> void:
 		message.emit(text)
 	for text in Ranch.new(self).daily():
 		message.emit(text)
+	for text in Traps.new(self).daily():
+		message.emit(text)
+	for text in FactionSociety.new(self).daily():
+		message.emit(text)
+	for text in FactionPolitics.new(self).daily():
+		message.emit(text)
+	for text in Vendetta.new(self).daily():
+		message.emit(text)
+	if rules.decay:
+		WorldDecay.new(self).daily()
 	if hazards:
 		_roll_raid()
 	day_passed.emit(day())
@@ -313,7 +362,7 @@ func _new_day() -> void:
 ## Invasão da base: defesa (tag defesa) reduz a chance e protege os materiais.
 func _roll_raid() -> void:
 	var defense := base.defense_power()
-	if combat != null or rng.randf() >= maxf(0.02, 0.12 - 0.02 * defense):
+	if combat != null or rng.randf() >= maxf(0.02, 0.12 - 0.02 * defense) * abundance():
 		return
 	var units := EnemyFactory.group(self, rng.randi_range(1, 2 + int(player.level / 4.0)))
 	if at_base():
@@ -354,8 +403,8 @@ func plan_child(npc: Actor) -> String:
 		return error
 	if not pregnancies.is_empty():
 		return "Vocês já esperam uma criança."
-	pregnancies.append({"due_day": day() + GESTATION_DAYS, "a": player.id, "b": npc.id})
-	return "Vocês esperam uma criança. Chega em %d dias." % GESTATION_DAYS
+	pregnancies.append({"due_day": day() + gestation_days(), "a": player.id, "b": npc.id})
+	return "Vocês esperam uma criança. Chega em %d dias." % gestation_days()
 
 func make_child(a: Actor, b: Actor) -> Actor:
 	var child := Actor.new()
@@ -370,13 +419,43 @@ func make_child(a: Actor, b: Actor) -> Actor:
 		if not child.ancestors.has(id):
 			child.ancestors.append(id)
 	child.relationship.disposition = 60
+	_born_different(child)
 	return child
+
+## Chance pequena de atavismo (traço de um antepassado) ou mutação: uma parte que
+## nenhum dos pais tem, mesmo que eles sejam fisicamente idênticos.
+func _born_different(child: Actor) -> void:
+	if rng.randf() >= rules.atavism_chance / 100.0:
+		return
+	var parents: Array = child.parents.map(func(id: int) -> Actor: return actor_by_id(id)).filter(func(p: Actor) -> bool: return p != null)
+	var differs := func(part: BodyPartDef) -> bool:
+		return parents.all(func(p: Actor) -> bool: return p.body.parts.get(part.slot, &"") != part.id)
+	var options: Array = []
+	for id: int in child.ancestors:
+		var old := actor_by_id(id)
+		if old == null or child.parents.has(id):
+			continue
+		for part_id: StringName in old.body.parts.values():
+			var part := db.part(part_id)
+			if part and differs.call(part):
+				options.append(part)
+	var atavism := not options.is_empty()
+	if not atavism:
+		options = db.all(&"BodyPartDef").filter(func(part: BodyPartDef) -> bool:
+			return not part.slot in [&"cabelo", &"olhos"] and differs.call(part))
+	if options.is_empty():
+		return
+	var chosen: BodyPartDef = options[rng.randi() % options.size()]
+	child.body.parts[chosen.slot] = chosen.id
+	child.genome = Genetics.genome_from_body(child.body, db)
+	child.body.flags["born_different"] = "atavismo" if atavism else "mutação"
 
 func _birth(p: Dictionary) -> void:
 	var child := make_child(actor_by_id(int(p.a)), actor_by_id(int(p.b)))
 	child.resident = true
 	population.add(child, BASE_POS)
-	message.emit("Nasceu: %s!" % child.name)
+	var odd: String = child.body.flags.get("born_different", "")
+	message.emit("Nasceu: %s!%s" % [child.name, " Veio diferente dos pais (%s)." % odd if odd != "" else ""])
 	child_born.emit(child)
 
 const TARGET_RADIUS := 30.0
@@ -401,7 +480,7 @@ func travel(pos: Vector2) -> float:
 	sync_current_location()
 	sightings.clear()
 	advance(spent)
-	if hazards and combat == null and pos.distance_to(BASE_POS) > 8.0 and rng.randf() < minf(0.4, spent * 0.05):
+	if hazards and combat == null and not fainted and pos.distance_to(BASE_POS) > 8.0 and rng.randf() < minf(0.4, spent * 0.05) * abundance():
 		var units := EnemyFactory.group(self, rng.randi_range(1, 2))
 		message.emit(start_combat(units, false, "Você é emboscado na estrada: %s!" % EnemyFactory.describe_group(units)))
 	return spent
@@ -413,7 +492,7 @@ func sync_current_location() -> void:
 	var nearest_id := UNKNOWN_LOCATION_ID
 	var nearest_distance := 8.0
 	for loc in locations:
-		if not loc.discovered:
+		if not loc.discovered or loc.gone:
 			continue
 		var distance := player_pos.distance_to(loc.pos)
 		if distance <= nearest_distance:
@@ -424,11 +503,11 @@ func sync_current_location() -> void:
 ## Esperar com risco de emboscada fora da base.
 func wait(amount: float) -> void:
 	var left := amount
-	while left > 0.0001 and combat == null:
+	while left > 0.0001 and combat == null and not fainted:
 		var chunk := minf(6.0, left)
 		advance(chunk)
 		left -= chunk
-		if combat == null and hazards and not at_base() and rng.randf() < 0.08 * (chunk / 6.0) * (1.0 + current_area().danger):
+		if combat == null and hazards and not fainted and not at_base() and rng.randf() < 0.08 * (chunk / 6.0) * (1.0 + current_area().danger) * abundance():
 			var units := EnemyFactory.group(self, rng.randi_range(1, 2))
 			message.emit(start_combat(units, false, "Enquanto espera, você é atacado: %s!" % EnemyFactory.describe_group(units)))
 
@@ -475,7 +554,7 @@ func use_item(item: ItemInstance) -> String:
 			player.damage = minf(player.stat(&"max_hp", db), player.damage + 10.0)
 			return "%s estava tóxica! Você passa mal (-10 de vida)." % label
 		player.damage = maxf(0.0, player.damage - def.heal_amount)
-		return "Você usa %s (+%d de vida)." % [label, def.heal_amount]
+		return "Você usa %s (+%d de vida).%s" % [label, def.heal_amount, _eat(def)]
 	if def.grants_mutation != &"":
 		var error := player.body.add_mutation(def.grants_mutation, db)
 		if error == "":
@@ -530,6 +609,11 @@ func build(def_id: StringName, x: int, y: int, rot := false) -> String:
 func start_combat(units: Array, by_player: bool, intro: String) -> String:
 	if combat != null:
 		return ""
+	if rules.horde and not by_player:
+		var extra := _horde(units)
+		if not extra.is_empty():
+			units = units + extra
+			intro += "\nUma horda se junta ao ataque: mais %d inimigos!" % extra.size()
 	combat = Combat.new(self, units, by_player)
 	combat.finished.connect(_on_combat_finished)
 	var hint := "" if player.equipped.has("weapon") else "\n(Você está desarmado: equipe uma arma com 'usar <item#>'.)"
@@ -555,6 +639,10 @@ func player_hurt(a: Actor) -> void:
 	player.note(&"hurt", 0.5)
 	var f := faction_of(a)
 	if f:
+		# Quem é rival da facção gosta de vê-la apanhar
+		for rival_id: int in f.relations:
+			if factions.has(rival_id) and int(f.relations[rival_id]) < 0:
+				factions[rival_id].change(3)
 		f.change(-12)
 		for m in faction_members(f.id):
 			if m != a:
@@ -608,6 +696,7 @@ func player_defeated() -> String:
 	player_pos = BASE_POS
 	current_location_id = BASE_LOCATION_ID
 	advance(12.0)
+	_recover_needs()
 	return "Você desmaia... Acorda na base horas depois (-%d materiais, vida pela metade)." % lost
 
 func collect_drops(a: Animal, multiplier := 1.0) -> String:
@@ -627,6 +716,10 @@ func collect_drops(a: Animal, multiplier := 1.0) -> String:
 ## Consequências de derrotar uma unidade. Devolve a experiência ganha.
 func resolve_defeat(u: CombatUnit, player_started: bool, out: PackedStringArray) -> int:
 	if u.animal:
+		if u.animal.young:
+			Vendetta.new(self).start(u.animal.species, 0)
+			out.append("Era um filhote. Os adultos da espécie não vão esquecer seu cheiro.")
+		Vendetta.new(self).defeated(u.animal.species)
 		out.append("%s foi derrotado. %s" % [u.display_name(), collect_drops(u.animal)])
 		return int(10.0 * db.species(u.animal.species).size) + 4
 	var a := u.actor
@@ -647,6 +740,8 @@ func resolve_defeat(u: CombatUnit, player_started: bool, out: PackedStringArray)
 		if player.partner_id == a.id:
 			player.partner_id = -1
 		a.dead = true
+		for text in FactionPolitics.new(self).atrocity(0, "assassinato"):
+			message.emit(text)
 		out.append("Você tirou uma vida. Os conhecidos de %s não esquecerão." % a.name)
 	else:
 		capture_or_discard(a, out)
@@ -734,3 +829,113 @@ func add_sighting(a: Animal) -> void:
 	sightings.append(a)
 	while sightings.size() > 6:
 		sightings.pop_front()
+
+# --- regras do mundo --------------------------------------------------------
+
+## Liga/desliga uma regra ou ajusta um valor. Use sempre isto, para os efeitos colaterais valerem.
+func set_rule(key: String, value: Variant) -> void:
+	if key == "survival" and value and not rules.survival:
+		needs = {"saciedade": 100.0, "hidratacao": 100.0, "energia": 100.0}
+	rules.set(key, value)
+	apply_rules()
+
+func apply_rules() -> void:
+	for f: Faction in factions.values():
+		f.forced_hostile = rules.heavens or FactionPolitics.new(self).allied_against(f.id, 0)
+## 1 no mundo inteiro, 0 quando o Decaying World já levou tudo.
+func abundance() -> float:
+	return 1.0 - decay_level
+
+func gestation_days() -> int:
+	return roundi(GESTATION_DAYS * rules.time_factor())
+
+## Consome as barras; devolve true se fome ou sede estão ferindo o jogador.
+func _drain_needs(dt: float) -> bool:
+	var hurt := 0.0
+	var rates := {"saciedade": rules.hunger_rate, "hidratacao": rules.thirst_rate, "energia": rules.energy_rate}
+	for key: String in rates:
+		if key == "energia" and sleeping:
+			continue
+		needs[key] = maxf(0.0, needs[key] - rates[key] * dt)
+	if needs.saciedade <= 0.0:
+		hurt += 2.0
+	if needs.hidratacao <= 0.0:
+		hurt += 3.0
+	if hurt <= 0.0:
+		return false
+	player.damage = minf(player.stat(&"max_hp", db), player.damage + hurt * dt)
+	if player.hp(db) <= 0.0:
+		fainted = true
+	return true
+
+func _recover_needs() -> void:
+	fainted = false
+	for key: String in needs:
+		needs[key] = maxf(needs[key], 40.0)
+
+## Desmaio por fome/sede: você acorda na base, mais pobre.
+func collapse() -> String:
+	combat = null
+	var lost := materials / 10
+	materials -= lost
+	player.damage = player.stat(&"max_hp", db) * 0.5
+	player_pos = BASE_POS
+	current_location_id = BASE_LOCATION_ID
+	sightings.clear()
+	_recover_needs()
+	return "Você desmaia de fome e sede... Alguém o arrasta até a base (-%d materiais)." % lost
+
+## Multiplicador de força no corpo a corpo (exaustão enfraquece).
+func vigor() -> float:
+	return 0.7 if rules.survival and needs.energia < LOW_NEED else 1.0
+
+func _eat(def: ItemDef) -> String:
+	if not rules.survival or not (def.category in [&"food", &"fruit"]):
+		return ""
+	var food := 25.0 if def.category == &"food" else 15.0
+	# Uma cozinha (ou taverna) faz a comida render mais
+	if at_base() and base.defs().any(func(d: BuildingDef) -> bool: return d.restores.has("fome")):
+		food *= 1.6
+	var water := 25.0 if def.id == &"leite" else 8.0 if def.category == &"fruit" else 0.0
+	needs.saciedade = minf(100.0, needs.saciedade + food)
+	needs.hidratacao = minf(100.0, needs.hidratacao + water)
+	return " Saciedade %d%%." % int(needs.saciedade)
+
+## "" se dá para beber aqui, senão o motivo.
+func drink_block() -> String:
+	if at_base():
+		return "" if base.has_tag(&"agua") else "A base não tem água. Construa um poço."
+	var loc := current_location()
+	if loc == null or current_area().water_scarcity > 0.25:
+		return "Não há água potável aqui."
+	return ""
+
+func drink() -> String:
+	var error := drink_block()
+	if error != "":
+		return error
+	var full := at_base() or current_area().water_scarcity <= 0.05
+	needs.hidratacao = 100.0 if full else minf(100.0, needs.hidratacao + 50.0)
+	advance(0.25)
+	return "Você bebe água. Hidratação %d%%." % int(needs.hidratacao)
+
+## 8 horas de sono. Um abrigo na base recupera tudo; fora dela o descanso é ruim e arriscado.
+func sleep() -> String:
+	var gain := 40.0
+	if at_base():
+		gain = 100.0 if base.has_tag(&"descanso") else 60.0
+	var start := hours
+	sleeping = true
+	wait(8.0)
+	sleeping = false
+	needs.energia = minf(100.0, needs.energia + gain * minf(1.0, (hours - start) / 8.0))
+	return "Você dorme %.0f h. Energia %d%%." % [hours - start, int(needs.energia)]
+
+## Reforços da regra Horde: feras se quem ataca é um animal, gente nos outros casos.
+func _horde(units: Array) -> Array:
+	var count := roundi((rng.randi_range(rules.horde_min, maxi(rules.horde_min, rules.horde_max)) + int(player.level / 4.0)) * abundance())
+	if count <= 0 or units.is_empty():
+		return []
+	if (units[0] as CombatUnit).animal:
+		return EnemyFactory.beasts(self, count, current_area())
+	return EnemyFactory.group(self, count)

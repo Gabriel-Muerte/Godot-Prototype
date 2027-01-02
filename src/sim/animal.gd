@@ -11,6 +11,8 @@ var generation: int = 0           # 0 = nascido selvagem; >0 = domesticado
 var captive: bool = false
 var age_days: int = 0
 var nickname: String = ""
+## Filhote selvagem: caçá-lo faz os adultos perseguirem quem caçou
+var young := false
 
 func max_hp(db: ContentDB) -> float:
 	var def := db.species(species)
@@ -30,6 +32,8 @@ func armor(db: ContentDB) -> float:
 func display_name(db: ContentDB) -> String:
 	var def := db.species(species)
 	var base := def.display_name if def else String(species)
+	if young:
+		base = "Filhote de %s" % base
 	return "%s (%s)" % [nickname, base] if nickname != "" else base
 
 func is_predator(db: ContentDB) -> bool:
@@ -57,6 +61,8 @@ func describe(db: ContentDB) -> String:
 func attitude(db: ContentDB, player_weak: bool, hunger: float) -> StringName:
 	if domesticated():
 		return &"aproxima"
+	if young:
+		return &"observa"
 	var drive: float = float(traits.aggression) + float(traits.territory) * 0.4 + hunger * 0.3
 	if is_predator(db):
 		if float(traits.tactics) >= 0.5:
@@ -79,7 +85,7 @@ func to_dict() -> Dictionary:
 	for x in tags:
 		t.append(String(x))
 	return {"species": species, "tags": t, "traits": traits.duplicate(), "attrs": attrs.duplicate(), "damage": damage,
-		"tame": tame, "generation": generation, "captive": captive, "age_days": age_days, "nickname": nickname}
+		"tame": tame, "generation": generation, "captive": captive, "age_days": age_days, "nickname": nickname, "young": young}
 
 static func from_dict(d: Dictionary) -> Animal:
 	var a := Animal.new()
@@ -94,4 +100,5 @@ static func from_dict(d: Dictionary) -> Animal:
 	a.captive = bool(d.captive)
 	a.age_days = int(d.age_days)
 	a.nickname = String(d.nickname)
+	a.young = bool(d.get("young", false))
 	return a

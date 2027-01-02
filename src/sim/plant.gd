@@ -6,6 +6,8 @@ var toxicity: float = 0.0
 var generation: int = 0
 var age_days: int = 0
 var pollinated: bool = false
+## Fração de dia acumulada (Slow World)
+var progress := 0.0
 
 func days_to_ripen(db: ContentDB) -> int:
 	var def := db.plant(species)
@@ -24,7 +26,7 @@ func describe(db: ContentDB) -> String:
 
 func to_dict() -> Dictionary:
 	return {"species": species, "attrs": attrs.duplicate(), "toxicity": toxicity, "generation": generation,
-		"age_days": age_days, "pollinated": pollinated}
+		"age_days": age_days, "pollinated": pollinated, "progress": progress}
 
 static func from_dict(d: Dictionary) -> Plant:
 	var p := Plant.new()
@@ -34,6 +36,7 @@ static func from_dict(d: Dictionary) -> Plant:
 	p.generation = int(d.generation)
 	p.age_days = int(d.age_days)
 	p.pollinated = bool(d.pollinated)
+	p.progress = float(d.get("progress", 0.0))
 	return p
 
 ## Planta selvagem: atributos sorteados em torno da média da espécie.

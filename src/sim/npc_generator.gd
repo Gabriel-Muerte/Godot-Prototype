@@ -31,11 +31,17 @@ static func generate(db: ContentDB, rng: RandomNumberGenerator, archetype_id: St
 			npc.relationship.disposition += faction.rel / 4
 	# Nível e crescimento (mesmas regras do jogador, sem escolhas)
 	npc.level = level if level > 0 else rng.randi_range(1, 4)
+	if faction != null:
+		npc.standing = clampi(rng.randi_range(-5, 25) + faction.standing_for(npc.body, db), -100, 100)
+		npc.level = maxi(1, npc.level + (1 if npc.standing >= 40 and level <= 0 else -1 if npc.standing <= -20 else 0))
 	for i in npc.level - 1:
 		for k: String in Progression.LEVEL_GROWTH:
 			npc.growth[k] = float(npc.growth.get(k, 0.0)) + float(Progression.LEVEL_GROWTH[k])
 	SkillGenerator.assign_to_npc(db, npc, rng)
-	FactionGenerator.give_extras(db, rng, npc)
+	if faction != null:
+		FactionGenerator.equip_by_standing(db, rng, faction, npc)
+	if faction == null or npc.standing > -20:
+		FactionGenerator.give_extras(db, rng, npc)
 	return npc
 
 static func give_random_item(npc: Actor, item_id: StringName, db: ContentDB, rng: RandomNumberGenerator) -> void:

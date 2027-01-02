@@ -12,13 +12,15 @@ const HOW_TO_PLAY := """COMO JOGAR
 • À direita fica sempre um menu com o que você pode fazer agora. Botões apagados dizem o motivo.
 • À esquerda fica o histórico do que aconteceu; você também pode digitar comandos ('ajuda').
 • Na base: construa, converse, recrute moradores, crie magias e modifique itens.
-• Esc abre a pausa: salvar, carregar, menu principal, pastas e sair."""
+• Esc abre a pausa: regras do mundo, salvar, carregar, menu principal, pastas e sair."""
 
 var db: ContentDB
 var commands: Commands
 var _log: RichTextLabel
 var _line: LineEdit
 var _status: Label
+var _needs_row: HBoxContainer
+var _need_bars: Dictionary = {}
 var _nav: HFlowContainer
 var _scroll: ScrollContainer
 var _menu_box: VBoxContainer
@@ -51,6 +53,18 @@ func _build_layout() -> void:
 	pause.size_flags_horizontal = Control.SIZE_SHRINK_END
 	pause.autowrap_mode = TextServer.AUTOWRAP_OFF
 	top.add_child(pause)
+
+	_needs_row = HBoxContainer.new()
+	root.add_child(_needs_row)
+	for need: Array in [["saciedade", "Fome", "#e0a050"], ["hidratacao", "Sede", "#50a8e0"], ["energia", "Energia", "#d8d060"]]:
+		_needs_row.add_child(_text(need[1], 13, DIM))
+		# O Label quebraria letra a letra dentro da linha
+		(_needs_row.get_child(-1) as Label).autowrap_mode = TextServer.AUTOWRAP_OFF
+		var bar := ProgressBar.new()
+		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bar.modulate = Color(need[2])
+		_needs_row.add_child(bar)
+		_need_bars[need[0]] = bar
 
 	var split := HBoxContainer.new()
 	split.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -170,6 +184,7 @@ func show_pause(message := "") -> void:
 	var has_save := commands.has_save()
 	_open_overlay("pausa", "Pausa", message, [
 		["Continuar", close_overlay],
+		["Regras do mundo…", show_rules],
 		["Salvar (%s)" % commands.current_slot() if not no_save else "Salvar (confirme o personagem antes)", _save_from_pause, no_save],
 		["Salvar como…", show_save_as, no_save],
 		["Carregar", _guard.bind("Carregar descarta o que não foi salvo.", load_game), not has_save],
@@ -179,6 +194,53 @@ func show_pause(message := "") -> void:
 		["Abrir pasta de saves", _open_folder.bind("saves", show_pause)],
 		["Sair do jogo", _guard.bind("O jogo será fechado.", _quit)],
 	])
+
+## Cada botão executa o mesmo comando que pode ser digitado ('regra ...').
+func show_rules() -> void:
+	var rules := commands.world.rules
+	var buttons: Array = []
+	for t: Array in WorldRules.TOGGLES:
+		var on: bool = rules.get(t[0])
+		buttons.append(["%s %s\n%s" % ["[x]" if on else "[ ]", t[1], t[2]], _apply_rule.bind("regra %s %s" % [t[0], "off" if on else "on"])])
+	buttons.append(["Balanceamento (valores)…", show_balance])
+	buttons.append(["← Voltar", show_pause])
+	_open_overlay("regras", "Regras do mundo", "Valem para esta partida e são salvas junto com ela.", buttons)
+
+## Um campo numérico por valor de WorldRules.VALUES.
+func show_balance() -> void:
+	_open_overlay("balanco", "Balanceamento", "Digite o valor e aperte Enter, ou use as setas.", [])
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(620, 440)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(list)
+	_overlay_box.add_child(scroll)
+	for row: Array in WorldRules.VALUES:
+		var line := HBoxContainer.new()
+		var label := _text(row[1], 14)
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		line.add_child(label)
+		var spin := SpinBox.new()
+		spin.name = row[0]
+		spin.min_value = row[3]
+		spin.max_value = row[4]
+		spin.step = row[5]
+		spin.value = commands.world.rules.get(row[0])
+		spin.value_changed.connect(func(v: float) -> void:
+			_print(commands.execute("regra %s %s" % [row[0], String.num(v)]))
+			_refresh())
+		line.add_child(spin)
+		list.add_child(line)
+	for b: Array in [["Restaurar padrões", func() -> void:
+			_apply_rule("regra padrao")
+			show_balance()], ["← Voltar", show_rules]]:
+		_overlay_box.add_child(_button(b[0], b[1]))
+
+func _apply_rule(line: String) -> void:
+	_print(commands.execute(line))
+	_refresh()
+	show_rules()
 
 func _save_from_pause() -> void:
 	var out := commands.save_game()
@@ -276,7 +338,8 @@ func _escape() -> void:
 	match _shown:
 		"": show_pause()
 		"pausa": close_overlay()
-		"confirmar": show_pause()
+		"confirmar", "regras": show_pause()
+		"balanco": show_rules()
 		"saves", "texto":
 			if _overlay_back.is_valid():
 				_overlay_back.call()
@@ -385,6 +448,9 @@ func _option(option: Dictionary) -> Button:
 
 func _refresh() -> void:
 	_status.text = Menus.status_line(commands)
+	_needs_row.visible = commands.world.rules.survival and not commands.creating
+	for key: String in _need_bars:
+		_need_bars[key].value = commands.world.needs[key]
 	var menu := Menus.build(commands)
 	var key: String = menu.title
 	var scroll := _scroll.scroll_vertical if key == _last_menu else 0

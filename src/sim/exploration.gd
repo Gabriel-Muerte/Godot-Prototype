@@ -23,7 +23,7 @@ func _strong_or_weak() -> bool:
 func known_locations() -> Array[Location]:
 	var out: Array[Location] = []
 	for l in w.locations:
-		if l.discovered:
+		if l.discovered and not l.gone:
 			out.append(l)
 	return out
 
@@ -61,7 +61,7 @@ func go_to(index: int) -> String:
 	var log: PackedStringArray = ["Rota: " + w.describe_path(path)]
 	for step_id in path:
 		log.append(w.travel_to_location(step_id))
-		if w.combat != null:
+		if w.combat != null or w.fainted:
 			break
 	return "\n".join(log)
 
@@ -79,7 +79,7 @@ func explore_here() -> String:
 	var text := "Você explora %s...\n" % loc.name
 	var hidden_neighbors: Array[Location] = []
 	for neighbor_id in loc.neighbors:
-		if neighbor_id >= 0 and neighbor_id < w.locations.size() and not w.locations[neighbor_id].discovered:
+		if neighbor_id >= 0 and neighbor_id < w.locations.size() and not w.locations[neighbor_id].discovered and not w.locations[neighbor_id].gone:
 			hidden_neighbors.append(w.locations[neighbor_id])
 	if not hidden_neighbors.is_empty() and w.rng.randf() < 0.45:
 		var found: Location = hidden_neighbors[w.rng.randi() % hidden_neighbors.size()]
@@ -92,7 +92,7 @@ func _scout_from_base() -> String:
 	w.player.note(&"explore")
 	var hidden: Array[Location] = []
 	for loc in w.locations:
-		if loc.neighbors.has(World.BASE_LOCATION_ID) and not loc.discovered:
+		if loc.neighbors.has(World.BASE_LOCATION_ID) and not loc.discovered and not loc.gone:
 			hidden.append(loc)
 	if not hidden.is_empty() and w.rng.randf() < 0.5:
 		return _discover_adjacent(hidden[w.rng.randi() % hidden.size()])
@@ -139,7 +139,7 @@ func _layout_tags(l: Location) -> String:
 	return s if s != "" else "nada de especial"
 
 func _patrol_attack(f: Faction, l: Location) -> String:
-	var members := w.faction_members(f.id).filter(func(a: Actor) -> bool: return not a.captive)
+	var members := w.faction_members(f.id).filter(func(a: Actor) -> bool: return not a.captive and not a.resident and not a.slave and a.is_adult())
 	members.shuffle()
 	var units: Array = []
 	for a: Actor in members.slice(0, w.rng.randi_range(1, 3)):
@@ -154,7 +154,7 @@ func known(index: int) -> String:
 		return "Local inválido. Veja 'locais'."
 	var l := list[index - 1]
 	var route := go_to(index)
-	if w.current_location_id != l.id:
+	if w.current_location_id != l.id or w.fainted:
 		return route
 	if w.combat != null:
 		return route
@@ -180,8 +180,9 @@ func explore_area(area: AreaDef, loc: Location = null) -> String:
 	for i in rng.randi_range(1, 2):
 		if w.combat != null:
 			break
-		var events := {"animal": 0.30, "plant": 0.22 * perception, "resource": 0.22 * perception, "enemy": area.danger * 0.8,
-			"people": area.people_chance, "loot": 0.0 if area.loot.is_empty() else 0.22 * perception, "nothing": 0.08}
+		var left := w.abundance()
+		var events := {"animal": 0.30 * left, "plant": 0.22 * perception * left, "resource": 0.22 * perception * left, "enemy": area.danger * 0.8 * left,
+			"people": area.people_chance * left, "loot": 0.0 if area.loot.is_empty() else 0.22 * perception * left, "nothing": 0.08 + w.decay_level}
 		var pick := AnimalGenerator._weighted_key(events, rng)
 		match pick:
 			&"animal": out.append(_animal_event(area))
@@ -200,14 +201,19 @@ func _animal_event(area: AreaDef) -> String:
 	var animal := AnimalGenerator.generate(w.db, species, area, w.rng)
 	if animal == null:
 		return ""
+	if w.rng.randf() < w.rules.young_chance / 100.0:
+		animal.young = true
+		animal.attrs["vigor"] = float(animal.attrs.get("vigor", 1.0)) * 0.4
 	var hunger := (area.food_scarcity + area.water_scarcity) / 2.0
 	var attitude := animal.attitude(w.db, _strong_or_weak(), hunger)
+	if w.rules.heavens and not animal.domesticated() and not animal.young:
+		attitude = &"ataca"
 	var text := "Você avista %s [%s]." % [animal.display_name(w.db), animal.temper_summary(w.db)]
 	match attitude:
 		&"ataca":
 			return text + "\n" + w.start_combat([CombatUnit.of_animal(animal, w.db)], false, "Ele parte para cima de você!")
 		&"foge":
-			return text + " Assim que percebe você, foge."
+			return text + " Assim que percebe você, foge." + Traps.new(w).on_flee(animal)
 		&"aproxima":
 			w.sightings.append(animal)
 			return text + " Aproxima-se com curiosidade. (sighting #%d: 'cacar', 'capturar', 'observar')" % w.sightings.size()
@@ -227,13 +233,13 @@ func _plant_event(area: AreaDef) -> String:
 		return ""
 	var plant := Plant.wild(w.db, sp, w.rng)
 	var item := ItemInstance.new(def.fruit_item)
-	item.qty = w.rng.randi_range(1, 3)
+	item.qty = maxi(1, roundi(w.rng.randi_range(1, 3) * w.abundance()))
 	item.data = plant.to_item_data()
 	w.player.add_item(item, w.db)
 	return "Você encontra %s e colhe %d: %s." % [def.display_name.to_lower(), item.qty, item.describe(w.db)]
 
 func _resource_event(area: AreaDef, perception: float) -> String:
-	var n := int(w.rng.randi_range(area.materials_min, area.materials_max) * perception)
+	var n := int(w.rng.randi_range(area.materials_min, area.materials_max) * perception * w.abundance())
 	w.materials += n
 	return "Você recolhe %d materiais." % n
 
@@ -272,6 +278,8 @@ func _random_wanderer() -> Actor:
 
 func _meet(npc: Actor) -> String:
 	var spent := w.travel(w.population.positions[npc.id - 1])
+	if w.fainted:
+		return "Você não aguenta a caminhada."
 	w.player_pos = w.population.positions[npc.id - 1]
 	w.sync_current_location()
 	var faction := w.faction_of(npc)
@@ -329,7 +337,7 @@ func enemies(kind: String) -> String:
 		var f: Faction = w.factions.get(kind_clean.split(" ")[-1].to_int())
 		if f == null or not f.known:
 			return "Facção desconhecida. Veja 'explorar inimigos tipos'."
-		var members := w.faction_members(f.id).filter(func(a: Actor) -> bool: return not a.captive)
+		var members := w.faction_members(f.id).filter(func(a: Actor) -> bool: return not a.captive and not a.resident and not a.slave and a.is_adult())
 		members.shuffle()
 		for a: Actor in members.slice(0, count):
 			units.append(CombatUnit.of_actor(a, w.db, true))
@@ -342,6 +350,6 @@ func enemies(kind: String) -> String:
 		units = EnemyFactory.group(w, count, StringName(kind_clean))
 	else:
 		return "Tipo desconhecido. Veja 'explorar inimigos tipos'."
-	if units.is_empty() or rng.randf() < 0.2:
+	if units.is_empty() or rng.randf() < 0.2 or rng.randf() < w.decay_level:
 		return "Você procura por horas, mas não encontra inimigos desse tipo desta vez."
 	return w.start_combat(units, true, "Você encontra: %s." % EnemyFactory.describe_group(units))

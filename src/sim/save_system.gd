@@ -17,6 +17,7 @@ static func to_dict(w: World) -> Dictionary:
 	return {"version": VERSION, "hours": w.hours, "materials": w.materials, "rng_state": str(w.rng.state),
 		"player": w.player.to_dict(), "player_pos": [w.player_pos.x, w.player_pos.y],
 		"current_location_id": w.current_location_id,
+		"rules": w.rules.to_dict(), "traps": w.traps.duplicate(true), "alliances": w.alliances.duplicate(true), "vendettas": w.vendettas.duplicate(true), "needs": w.needs.duplicate(), "decay_level": w.decay_level, "produce_progress": w.produce_progress,
 		"base": w.base.to_dict(), "pregnancies": w.pregnancies.duplicate(true), "npcs": npcs,
 		"locations": w.locations.map(func(l: Location) -> Dictionary: return l.to_dict()),
 		"factions": w.factions.values().map(func(f: Faction) -> Dictionary: return f.to_dict()),
@@ -36,6 +37,11 @@ static func from_dict(d: Dictionary, db: ContentDB) -> World:
 	w.player = Actor.from_dict(d.player, db)
 	w.player_pos = Vector2(d.player_pos[0], d.player_pos[1])
 	w.base.load_dict(d.base)
+	w.rules.load_dict(d.get("rules", {}))
+	for key: String in w.needs:
+		w.needs[key] = float(d.get("needs", {}).get(key, 100.0))
+	w.decay_level = float(d.get("decay_level", 0.0))
+	w.produce_progress = float(d.get("produce_progress", 0.0))
 	for p: Dictionary in d.pregnancies:
 		w.pregnancies.append({"due_day": int(p.due_day), "a": int(p.a), "b": int(p.b)})
 	for raw: Dictionary in d.npcs:
@@ -78,7 +84,14 @@ static func from_dict(d: Dictionary, db: ContentDB) -> World:
 	for raw: Dictionary in d.get("stash", []):
 		if db.item(StringName(raw.def)):
 			w.stash.append(ItemInstance.from_dict(raw))
+	w.traps.assign(d.get("traps", []))
+	w.alliances.assign(d.get("alliances", []))
+	w.vendettas.assign(d.get("vendettas", []))
+	for f: Faction in w.factions.values():
+		if f.part_tiers.is_empty():
+			f.build_tiers(db)
 	w.reanchor()
+	w.apply_rules()
 	return w
 
 # --- slots -----------------------------------------------------------------

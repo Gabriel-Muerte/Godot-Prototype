@@ -37,6 +37,30 @@ A apresentação chama `World` e ouve seus signals. Regra de jogo nunca vai na U
 | Domesticação, criação, abate | `ranch.gd` |
 | Nível, treino, habilidades procedurais | `progression.gd`, `skill_generator.gd`, `teaching.gd`, `content/skills` |
 
+## Regras do mundo
+Pausa → **Regras do mundo…** (ou `regras` / `regra <nome> <on|off>`). Ficam salvas em cada partida.
+- **Survival** — barras de fome, sede e energia; `beber` (poço na base ou área com água), `dormir` (abrigo recupera tudo), comer pelo inventário (cozinha/taverna fazem render mais).
+- **Against the Heavens** — facções e animais selvagens hostis; moradores, prisioneiros e domesticados não.
+- **Horde** — ataques contra o jogador ganham 4+ reforços.
+- **Slow World** — 1,5x a 10x: recuperação, cultivo, produção, animais, gestação e treino. Viagens, sono e barras não mudam.
+- **Decaying World** — em 30 a 360 dias somem gente, lugares, facções e recursos. Base, moradores e itens ficam.
+
+**Balanceamento:** em Regras do mundo → Balanceamento (ou `regra <valor> <número>`).
+
+## Captura e armadilhas
+- Em combate, `capturar <n>` leva um animal enfraquecido para o curral.
+- `armadilha colocar` / `armadilha recolher`: pega só animais que fugiriam.
+
+## Sociedade das facções
+Cada facção tem peças principais, aceitas e rejeitadas. A lealdade de cada membro depende do corpo dele e define o equipamento.
+Rejeitados são exilados, mortos ou escravizados conforme os traços; pais tentam fugir com o filho. Crianças nunca lutam nem podem ser atacadas. Exilados suficientes formam uma facção rival.
+
+Facções rivais fazem cruzadas sozinhas e podem desaparecer; sobreviventes já vistos tendem a virar escravos da vencedora.
+Atrocidades geram alianças temporárias contra o autor (inclusive o jogador). Caçar um filhote atrai os adultos.
+Descendentes podem nascer diferentes dos pais (atavismo ou mutação).
+
+Código: `faction_politics.gd`, `vendetta.gd`, `faction_society.gd`, `traps.gd`, `world_rules.gd`, `world_decay.gd` e a seção "regras do mundo" de `world.gd`.
+
 ## Adicionar conteúdo
 Duplique um `.tres`, troque o `id` e os campos. Um **tipo novo de efeito** é um handler:
 `world.effects.register(&"teleporte", minha_funcao)`.

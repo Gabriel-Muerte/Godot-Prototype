@@ -59,6 +59,28 @@ static func generate(world: World) -> void:
 			world.population.add(npc, loc.pos + Vector2(rng.randf_range(-4, 4), rng.randf_range(-4, 4)))
 			world.population.set_anchor(npc.id, loc.pos, 6.0)
 	_build_graph(world)
+	FactionSociety.new(world).setup()
+
+## Base de uma facção surgida durante o jogo, ligada aos dois lugares mais próximos.
+static func add_faction_base(world: World, f: Faction) -> int:
+	var areas: Array = world.db.all(&"AreaDef")
+	var loc := Location.new()
+	loc.id = world.locations.size()
+	loc.kind = &"faction_base"
+	loc.faction_id = f.id
+	loc.area_id = areas[world.rng.randi() % areas.size()].id
+	loc.pos = _free_spot(world, world.rng)
+	loc.name = "Refúgio dos %s" % f.name
+	loc.layout = _layout(world.db, f, world.rng)
+	var near: Array = world.locations.filter(func(l: Location) -> bool: return not l.gone)
+	near.sort_custom(func(a: Location, b: Location) -> bool: return a.pos.distance_squared_to(loc.pos) < b.pos.distance_squared_to(loc.pos))
+	world.locations.append(loc)
+	for other: Location in near.slice(0, 2):
+		loc.neighbors.append(other.id)
+		other.neighbors.append(loc.id)
+	if near.is_empty():
+		loc.neighbors.append(World.BASE_LOCATION_ID)
+	return loc.id
 
 ## Conecta os locais mais próximos e liga alguns deles à base.
 static func _build_graph(world: World) -> void:
@@ -147,7 +169,8 @@ static func _area_name(def: AreaDef, rng: RandomNumberGenerator, used: Array) ->
 ## Monta a base da facção sorteando construções pelas tags que a facção valoriza.
 static func _layout(db: ContentDB, f: Faction, rng: RandomNumberGenerator) -> Dictionary:
 	var grid := BaseGrid.new(db)
-	var defs: Array = db.all(&"BuildingDef")
+	# O poço só existe para o jogador (Survival); fora do sorteio, o mundo gerado não muda
+	var defs: Array = db.all(&"BuildingDef").filter(func(d: BuildingDef) -> bool: return not d.tags.has(&"agua"))
 	var beds_placed := false
 	for attempt in 40:
 		if grid.placed.size() >= 9:
