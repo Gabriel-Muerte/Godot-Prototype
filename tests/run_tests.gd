@@ -33,6 +33,8 @@ func _init() -> void:
 	_world_rules(db)
 	_capture_and_society(db)
 	_politics(db)
+	_attributes(db)
+	_subattributes(db)
 	print("%d verificações, %d falhas" % [checks, failures])
 	quit(1 if failures else 0)
 
@@ -1198,6 +1200,12 @@ func _capture_and_society(db: ContentDB) -> void:
 	child.parents.assign([family[1].id])
 	child.body.parts = {}
 	child.standing = -80
+	# A fuga pode falhar por sorte: fixa uma semente em que ela dá certo
+	for seed_ in 100:
+		w.rng.seed = seed_
+		if w.rng.randf() >= FactionSociety.FLIGHT_FAILS:
+			w.rng.seed = seed_
+			break
 	society.judge(child, origin)
 	check(child.faction_id != origin.id and family[1].faction_id != origin.id and family[1].former_faction == origin.id, "pai foge com o filho")
 	var alone: Actor = family[2]
@@ -1288,3 +1296,76 @@ func _politics(db: ContentDB) -> void:
 		w.advance(24.0)
 	check(w.locations.all(func(l: Location) -> bool: return l.faction_id < 0 or w.factions.has(l.faction_id)), "lugares consistentes")
 	check(Menus.build(c).has("sections"), "menu abre depois das guerras")
+
+func _attributes(db: ContentDB) -> void:
+	var c := Commands.new(db, 55)
+	c.execute("confirmar")
+	var w := c.world
+	w.hazards = false
+	var p := w.player
+	var hp := p.stat(&"max_hp", db)
+	check(Attributes.dodge(p, db) == 0.0 and Attributes.mana_discount(p, db) == 0.0 and w.price(100) == 100, "atributo 10 não dá bônus")
+	check(is_equal_approx(Attributes.hit_chance(p, false, 10.0, db), 0.9), "erro base de 10%")
+	var spell := {"components": [{"effect": "fogo", "magnitude": 20, "duration": 1, "area": 0, "range": "target"}]}
+	var cost := SpellBuilder.cost_of(spell, db, p)
+	for k: String in ["physical", "mental", "social"]:
+		p.growth[k] = 10.0
+	check(p.stat(&"max_hp", db) == hp + 40.0 and p.stat(&"strength", db) >= 15.0, "físico melhora o corpo")
+	check(Attributes.hit_chance(p, false, 10.0, db) == 1.0 and Attributes.hit_chance(p, true, 10.0, db) == 1.0, "acerto sobe")
+	check(SpellBuilder.cost_of(spell, db, p) < cost and Attributes.xp_multiplier(p, db) > 1.0, "mental")
+	check(w.price(100) == 75 and Attributes.relation_gain(p, 10, db) == 13 and p.stat(&"charisma", db) >= 20.0, "social")
+	check(w.social.recruit_threshold(p) <= Social.RECRUIT_AT - 10, "recrutar mais fácil")
+
+	# Identificação
+	p.growth.erase("mental")
+	var bear := AnimalGenerator.generate(db, db.all(&"AnimalSpeciesDef").filter(func(d: AnimalSpeciesDef) -> bool: return d.tame_difficulty >= 2.0)[0].id, db.area(&"planicie"), w.rng)
+	bear.known = w.knows_animal(bear)
+	w.sightings.append(bear)
+	check(not bear.known and bear.display_name(db) == "Criatura desconhecida", "espécie difícil é desconhecida")
+	var plant := ItemInstance.new(&"raiz_doce")
+	plant.data = {"unknown": true, "toxicity": 0.9}
+	p.add_item(plant, db)
+	w.refresh_identification()
+	check(plant.full_name(db) == "Planta desconhecida", "planta tóxica não identificada")
+	p.growth["mental"] = 10.0
+	w.refresh_identification()
+	check(bear.known and not plant.data.has("unknown"), "mental alto identifica")
+
+	# Negociação
+	var list: Array = w.factions.values()
+	list[0].known = true
+	list[1].known = true
+	list[0].relations[list[1].id] = -50
+	list[1].relations[list[0].id] = -50
+	c.execute("menu pessoas")
+	check(Menus.build(c).sections.any(func(s: Dictionary) -> bool: return s.title == "Diplomacia"), "menu de diplomacia")
+	p.growth["social"] = 0.0
+	check(w.negotiate_block(list[0].id, list[1].id).contains("Diplomacia"), "exige diplomacia")
+	p.growth["social"] = 20.0
+	for i in 20:
+		if int(list[0].relations[list[1].id]) > -50:
+			break
+		w.negotiations.clear()
+		w.negotiate(list[0].id, list[1].id)
+	check(int(list[0].relations[list[1].id]) > -50, "negociação aproxima")
+	var loaded := SaveSystem.from_dict(JSON.parse_string(JSON.stringify(SaveSystem.to_dict(w))), db)
+	check(loaded.player.stat(&"social", db) == p.stat(&"social", db) and loaded.negotiations.size() == w.negotiations.size(), "atributos salvos")
+	c.execute("menu personagem")
+	check(Menus.build(c).sections[0].title == "Atributos", "tela do personagem")
+	check(c.execute("treinar social").length() > 0, "treinar social")
+
+func _subattributes(db: ContentDB) -> void:
+	var a := Actor.new()
+	for primary: StringName in Attributes.TREE:
+		for key: StringName in Attributes.TREE[primary]:
+			check(Progression.STEPS.has(String(key)), "%s é treinável" % key)
+			check(a.stat(key, db) == float(Attributes.TREE[primary][key][0]), "%s no valor base" % key)
+			var before := a.stat(key, db)
+			a.growth[String(primary)] = 10.0
+			check(a.stat(key, db) > before, "%s sobe com o principal" % key)
+			a.growth.clear()
+	# O sub sozinho só mexe na sua função
+	a.growth["dexterity"] = 10.0
+	check(Attributes.dodge(a, db) > 0.0 and Attributes.resist(a, db) == 0.0 and a.stat(&"strength", db) == 10.0, "destreza isolada")
+	a.growth = {"bargaining": 10.0}
+	check(Attributes.trade_discount(a, db) > 0.0 and Attributes.relation_multiplier(a, db) == 1.0, "barganha isolada")

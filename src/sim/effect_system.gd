@@ -5,6 +5,8 @@ signal effect_expired(target: Actor, effect_id: String)
 
 var db: ContentDB
 var _handlers: Dictionary = {}
+## Definido pelo World; sem ele ninguém resiste
+var rng: RandomNumberGenerator
 
 func _init(content: ContentDB) -> void:
 	db = content
@@ -24,7 +26,7 @@ func register(handler: StringName, callable: Callable) -> void:
 
 ## `area_targets` = atores próximos, já filtrados pelo mundo.
 func cast(caster: Actor, spell: Dictionary, target: Actor, area_targets: Array = []) -> String:
-	var cost := SpellBuilder.cost_of(spell, db)
+	var cost := SpellBuilder.cost_of(spell, db, caster)
 	if caster.mana(db) < cost:
 		return "Mana insuficiente (%d necessária)." % cost
 	caster.mana_spent += cost
@@ -39,6 +41,8 @@ func cast(caster: Actor, spell: Dictionary, target: Actor, area_targets: Array =
 		if int(c.area) > 0 and c.range != "self":
 			victims.append_array(area_targets)
 		for v: Actor in victims:
+			if v != caster and _resists(v, e):
+				continue
 			var before := v.damage
 			_handlers[e.handler].call(v, e, c)
 			# Dreno devolve vida ao conjurador
@@ -85,3 +89,10 @@ func tick(actor: Actor, hours: float) -> void:
 			var id: String = actor.effects[i].id
 			actor.effects.remove_at(i)
 			effect_expired.emit(actor, id)
+
+## Físico alto resiste a efeitos negativos como envenenamento.
+func _resists(target: Actor, e: SpellEffectDef) -> bool:
+	if rng == null or not (e.id == &"veneno" or e.handler in [&"debuff", &"mutate"]):
+		return false
+	var chance := Attributes.resist(target, db)
+	return chance > 0.0 and rng.randf() < chance

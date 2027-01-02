@@ -37,10 +37,13 @@ static func component_cost(c: Dictionary, content: ContentDB) -> float:
 	return e.base_cost * pow(float(c.magnitude), 1.1) * pow(float(c.duration), 0.6) \
 		* (1.0 + 0.25 * float(c.area)) * float(RANGES[c.range])
 
-static func cost_of(spell: Dictionary, content: ContentDB) -> int:
+## Com `user`, aplica o desconto do atributo Mental dele.
+static func cost_of(spell: Dictionary, content: ContentDB, user: Actor = null) -> int:
 	var total := 0.0
 	for c: Dictionary in spell.components:
 		total += component_cost(c, content)
+	if user:
+		total *= 1.0 - Attributes.mana_discount(user, content)
 	return ceili(total)
 
 func build() -> Dictionary:

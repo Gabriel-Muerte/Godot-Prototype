@@ -204,6 +204,7 @@ func _animal_event(area: AreaDef) -> String:
 	if w.rng.randf() < w.rules.young_chance / 100.0:
 		animal.young = true
 		animal.attrs["vigor"] = float(animal.attrs.get("vigor", 1.0)) * 0.4
+	animal.known = w.knows_animal(animal)
 	var hunger := (area.food_scarcity + area.water_scarcity) / 2.0
 	var attitude := animal.attitude(w.db, _strong_or_weak(), hunger)
 	if w.rules.heavens and not animal.domesticated() and not animal.young:
@@ -236,6 +237,12 @@ func _plant_event(area: AreaDef) -> String:
 	item.qty = maxi(1, roundi(w.rng.randi_range(1, 3) * w.abundance()))
 	item.data = plant.to_item_data()
 	w.player.add_item(item, w.db)
+	if not w.knows_plant(float(item.data.get("toxicity", 0.0))):
+		item.data["unknown"] = true
+		for owned in w.player.inventory:
+			if owned.def_id == item.def_id and owned.data.has("unknown"):
+				return "Você colhe mais de uma planta que não sabe identificar."
+		return "Você colhe %d de uma planta que não sabe identificar." % item.qty
 	return "Você encontra %s e colhe %d: %s." % [def.display_name.to_lower(), item.qty, item.describe(w.db)]
 
 func _resource_event(area: AreaDef, perception: float) -> String:

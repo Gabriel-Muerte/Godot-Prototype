@@ -98,6 +98,7 @@ func domesticate(index: int, food: ItemInstance) -> String:
 		return "%s não pode ser domesticado." % def.display_name
 	if a.domesticated():
 		return "%s já é domesticado." % a.display_name(w.db)
+	Progression.train(w.player, "animal_handling", 1.0)
 	var gain := 6.0 + w.player.stat(&"animal_handling", w.db) * 0.4
 	if food != null:
 		if not _feeds(food, a):

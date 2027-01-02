@@ -29,6 +29,8 @@ const VALUES := [
 	["war_days", "Facções: dias entre conflitos (0 = nunca)", 15, 0, 200, 1],
 	["defeat_limit", "Facções: derrotas até desaparecer", 4, 1, 20, 1],
 	["alliance_days", "Facções: duração das alianças (dias)", 20, 1, 200, 1],
+	["miss_base", "Combate: chance de errar com atributo 10 (%)", 10, 0, 60, 1],
+	["negotiate_social", "Diplomacia para negociar entre facções", 15, 10, 50, 1],
 	["young_chance", "Animais: chance de avistar filhote (%)", 15, 0, 100, 1],
 ]
 
@@ -58,6 +60,8 @@ var war_days := 15
 var defeat_limit := 4
 var alliance_days := 20
 var young_chance := 15
+var miss_base := 10
+var negotiate_social := 15
 
 func time_factor() -> float:
 	return slow_factor if slow else 1.0

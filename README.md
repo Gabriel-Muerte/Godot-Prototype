@@ -47,6 +47,12 @@ Pausa → **Regras do mundo…** (ou `regras` / `regra <nome> <on|off>`). Ficam 
 
 **Balanceamento:** em Regras do mundo → Balanceamento (ou `regra <valor> <número>`).
 
+## Atributos
+Árvore em `src/sim/attributes.gd` (`TREE`): o principal soma em todos os subs, e o sub comanda a função. `treinar <id>` vale para os dois níveis.
+- **Físico** — max_hp, hp_regen, armor, resistance, strength, speed, dexterity, perception.
+- **Mental** — spell_power, max_mana, mana_regen, focus, aim, learning, ingenuity, knowledge, green_thumb.
+- **Social** — charisma, empathy, animal_handling, bargaining, diplomacy.
+
 ## Captura e armadilhas
 - Em combate, `capturar <n>` leva um animal enfraquecido para o curral.
 - `armadilha colocar` / `armadilha recolher`: pega só animais que fugiriam.

@@ -83,6 +83,8 @@ func stat(name: StringName, db: ContentDB) -> float:
 	return Stats.resolve(float(db.item(def_id).base_stats.get(String(name), 0.0)), name, list)
 
 func full_name(db: ContentDB) -> String:
+	if data.has("unknown"):
+		return "Planta desconhecida"
 	var prefixes: PackedStringArray = []
 	for slot in db.item(def_id).mod_slots:
 		var m := db.mod(mods.get(slot, &""))
@@ -98,7 +100,7 @@ func describe(db: ContentDB) -> String:
 	var label := "%s [%s]" % [full_name(db), ", ".join(parts)] if not parts.is_empty() else full_name(db)
 	if qty > 1:
 		label += " x%d" % qty
-	if data.has("plant"):
+	if data.has("plant") and not data.has("unknown"):
 		label += " (rend. %.2f, qual. %.2f%s)" % [float(data.attrs.get("yield", 1.0)), float(data.attrs.get("quality", 1.0)),
 			", TÓXICA" if float(data.get("toxicity", 0.0)) > 0.5 else ""]
 	return label

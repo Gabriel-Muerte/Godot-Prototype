@@ -11,6 +11,8 @@ var enemies: Array[CombatUnit] = []
 ## O jogador começou a luta (atacar quem não era hostil gera penalidade social).
 var player_started := false
 var over := false
+## O jogador percebeu o inimigo antes: a primeira ação não tem revide
+var advantage := false
 var _penalized: Array[Actor] = []
 
 func _init(w: World, units: Array, started_by_player: bool) -> void:
@@ -32,6 +34,10 @@ static func weapon_damage(a: Actor, db: ContentDB) -> float:
 
 static func melee_power(a: Actor, db: ContentDB) -> float:
 	return weapon_damage(a, db) + a.stat(&"strength", db) * 0.5
+
+static func is_ranged(a: Actor, db: ContentDB) -> bool:
+	var w: ItemInstance = a.equipped.get("weapon")
+	return w != null and w.tags(db).has(&"ranged") or w != null and w.tags(db).has(&"gun")
 
 func living() -> Array[CombatUnit]:
 	var out: Array[CombatUnit] = []
@@ -64,10 +70,16 @@ func player_attack(index: int) -> String:
 		return _end()
 	var p := world.player
 	var out: PackedStringArray = []
-	var dealt := u.take(Combat.melee_power(p, world.db) * world.vigor() * _rand_factor())
-	out.append("Você golpeia %s (%d de dano)." % [u.display_name(), int(dealt)])
+	var ranged := Combat.is_ranged(p, world.db)
+	var chance := Attributes.hit_chance(p, ranged, world.rules.miss_base, world.db)
+	if chance < 1.0 and world.rng.randf() >= chance:
+		out.append("Você erra %s." % u.display_name())
+	else:
+		var dealt := u.take(Combat.melee_power(p, world.db) * world.vigor() * _rand_factor())
+		out.append("Você %s %s (%d de dano)." % ["alveja" if ranged else "golpeia", u.display_name(), int(dealt)])
 	p.note(&"melee")
-	for m in [Progression.train(p, "strength", 1.5, world.training_multiplier())]:
+	for m in [Progression.train(p, "strength", 1.5, world.training_multiplier()),
+			Progression.train(p, "aim" if ranged else "dexterity", 1.0, world.training_multiplier())]:
 		if m != "":
 			out.append(m)
 	out.append(_after_player_hit(u))
@@ -93,7 +105,7 @@ func player_cast(spell_index: int, target_index: int) -> String:
 		if error != "":
 			return error
 	else:
-		var cost := SpellBuilder.cost_of(spell, world.db)
+		var cost := SpellBuilder.cost_of(spell, world.db, p)
 		if p.mana(world.db) < cost:
 			return "Mana insuficiente (%d necessária)." % cost
 		p.mana_spent += cost
@@ -105,7 +117,7 @@ func player_cast(spell_index: int, target_index: int) -> String:
 				out.append("%s atinge %s (%d)." % [e.display_name, u.display_name(), int(dealt)])
 	if harmful:
 		out.append(_after_player_hit(u))
-	for m in Progression.on_cast(p, SpellBuilder.cost_of(spell, world.db), harmful):
+	for m in Progression.on_cast(p, SpellBuilder.cost_of(spell, world.db, p), harmful):
 		out.append(m)
 	return _finish_turn(out)
 
@@ -181,7 +193,11 @@ func _finish_turn(out: PackedStringArray) -> String:
 	if living().is_empty():
 		out.append(_end())
 		return "\n".join(out)
-	out.append(enemy_phase())
+	if advantage:
+		advantage = false
+		out.append("Eles ainda não reagiram: sem revide nesta rodada.")
+	else:
+		out.append(enemy_phase())
 	if not over and living().is_empty():
 		out.append(_end())
 	return "\n".join(PackedStringArray(Array(out).filter(func(s: String) -> bool: return s != "")))
@@ -209,6 +225,9 @@ func _animal_attack(u: CombatUnit) -> String:
 	var p := world.player
 	if u.animal.domesticated() or not world.rules.heavens and float(u.animal.traits.fear) > 0.7 and world.rng.randf() < 0.5:
 		return "%s hesita." % u.display_name()
+	if _dodged():
+		Progression.train(world.player, "dexterity", 0.5)
+		return "Você esquiva de %s." % u.display_name()
 	var dealt := Combat.mitigate(u.attack_power() * _rand_factor() * world.rules.enemy_damage / 100.0, p.stat(&"armor", world.db))
 	p.damage = minf(p.stat(&"max_hp", world.db), p.damage + dealt)
 	p.note(&"hurt", 0.2)
@@ -246,6 +265,9 @@ func _actor_turn(u: CombatUnit) -> String:
 					p.damage = clampf(before + (p.damage - before) * world.rules.enemy_damage / 100.0, 0.0, p.stat(&"max_hp", world.db))
 					p.note(&"hurt", 0.2)
 					return "%s lança %s! (%d de dano)" % [a.name, s.name, int(p.damage - before)]
+	if _dodged():
+		Progression.train(world.player, "dexterity", 0.5)
+		return "Você esquiva de %s." % u.display_name()
 	var dealt := Combat.mitigate(u.attack_power() * ENEMY_POWER * _rand_factor() * world.rules.enemy_damage / 100.0, p.stat(&"armor", world.db))
 	p.damage = minf(p.stat(&"max_hp", world.db), p.damage + dealt)
 	p.note(&"hurt", 0.2)
@@ -278,3 +300,7 @@ func _end() -> String:
 		out.append("Você ganha %d de experiência." % xp)
 	finished.emit()
 	return "\n".join(out)
+
+func _dodged() -> bool:
+	var chance := Attributes.dodge(world.player, world.db)
+	return chance > 0.0 and world.rng.randf() < chance

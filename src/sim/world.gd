@@ -51,6 +51,10 @@ var traps: Array[Dictionary] = []
 var alliances: Array[Dictionary] = []
 ## Animais atrás de vingança: {species, target (0 = jogador, senão id do NPC), until: dia}
 var vendettas: Array[Dictionary] = []
+## Espécies de animais já conhecidas de perto
+var identified: Dictionary = {}
+## Par de facções "a-b" -> dia em que pode ser negociado de novo
+var negotiations: Dictionary = {}
 const LOW_NEED := 20.0
 
 func _init(content: ContentDB, seed_value := 1) -> void:
@@ -59,6 +63,7 @@ func _init(content: ContentDB, seed_value := 1) -> void:
 	population = Population.new(db)
 	base = BaseGrid.new(db)
 	effects = EffectSystem.new(db)
+	effects.rng = rng
 	social = Social.new(db)
 	player.body = Genetics.express(Genetics.random_genome(db, rng), db, rng)
 	player.genome = Genetics.genome_from_body(player.body, db)
@@ -295,7 +300,7 @@ func training_multiplier() -> float:
 	return bonus / rules.time_factor()
 
 func give_xp(amount: int) -> String:
-	return "\n".join(Progression.gain_xp(player, amount, db, rng))
+	return "\n".join(Progression.gain_xp(player, roundi(amount * Attributes.xp_multiplier(player, db)), db, rng))
 
 func advance(amount: float) -> void:
 	var remaining := amount
@@ -528,7 +533,7 @@ func cast(spell: Dictionary, target: Actor) -> String:
 		around = population.nearby(population.positions[target.id - 1], area_radius).filter(func(a: Actor) -> bool: return a != target and (a.is_adult() or not harmful))
 	var error := effects.cast(player, spell, target, around)
 	if error == "":
-		for m in Progression.on_cast(player, SpellBuilder.cost_of(spell, db), harmful):
+		for m in Progression.on_cast(player, SpellBuilder.cost_of(spell, db, player), harmful):
 			message.emit(m)
 	return error
 
@@ -549,7 +554,11 @@ func use_item(item: ItemInstance) -> String:
 	if def.heal_amount > 0:
 		var label := item.full_name(db)
 		var toxic := float(item.data.get("toxicity", 0.0)) > 0.5
+		item.data.erase("unknown")  # provar revela o que era
+		label = item.full_name(db)
 		player.take_item(item, 1)
+		if toxic and Attributes.resist(player, db) > 0.0 and rng.randf() < Attributes.resist(player, db):
+			return "%s era tóxica, mas seu corpo resiste." % label
 		if toxic:
 			player.damage = minf(player.stat(&"max_hp", db), player.damage + 10.0)
 			return "%s estava tóxica! Você passa mal (-10 de vida)." % label
@@ -590,7 +599,8 @@ func mod_item(item: ItemInstance, mod_id: StringName) -> String:
 	if error != "":
 		return error
 	materials -= m.material_cost
-	return "Instalado: " + item.describe(db)
+	Progression.train(player, "ingenuity", 1.0)
+	return "Instalado: " + item.describe(db) + _save_materials(m.material_cost)
 
 func build(def_id: StringName, x: int, y: int, rot := false) -> String:
 	var def := db.building(def_id)
@@ -602,7 +612,8 @@ func build(def_id: StringName, x: int, y: int, rot := false) -> String:
 	if error != "":
 		return error
 	materials -= def.material_cost
-	return "Construção concluída: %s." % def.display_name
+	Progression.train(player, "ingenuity", 2.0)
+	return "Construção concluída: %s." % def.display_name + _save_materials(def.material_cost)
 
 # --- combate e consequências sociais --------------------------------------
 
@@ -616,6 +627,9 @@ func start_combat(units: Array, by_player: bool, intro: String) -> String:
 			intro += "\nUma horda se junta ao ataque: mais %d inimigos!" % extra.size()
 	combat = Combat.new(self, units, by_player)
 	combat.finished.connect(_on_combat_finished)
+	if rng.randf() < Attributes.advantage(player, db):
+		combat.advantage = true
+		intro += "\nVocê os percebe antes e sai em vantagem."
 	var hint := "" if player.equipped.has("weapon") else "\n(Você está desarmado: equipe uma arma com 'usar <item#>'.)"
 	return "%s\n%s\n(atacar <n> | lancar <magia#> <n> | usar <item#> | fugir)%s" % [intro, combat.describe(), hint]
 
@@ -939,3 +953,69 @@ func _horde(units: Array) -> Array:
 	if (units[0] as CombatUnit).animal:
 		return EnemyFactory.beasts(self, count, current_area())
 	return EnemyFactory.group(self, count)
+
+# --- atributos ----------------------------------------------------------------
+
+## Engenho alto recupera parte do material gasto.
+func _save_materials(cost: int) -> String:
+	var chance := Attributes.save_chance(player, db)
+	if chance <= 0.0 or rng.randf() >= chance:
+		return ""
+	var back := ceili(cost / 2.0)
+	materials += back
+	return " Com cuidado, você poupa %d materiais." % back
+
+## Preço de algo pago numa troca, já com o desconto Social.
+func price(base_price: int) -> int:
+	return ceili(base_price * (1.0 - Attributes.trade_discount(player, db)))
+
+## Conhecimento necessário para reconhecer a espécie.
+func knows_animal(a: Animal) -> bool:
+	var def := db.species(a.species)
+	return identified.has(String(a.species)) or def == null or player.stat(&"knowledge", db) >= 7.0 + 3.0 * float(def.tame_difficulty)
+
+## Plantas tóxicas são mais difíceis de reconhecer.
+func knows_plant(toxicity: float) -> bool:
+	return player.stat(&"knowledge", db) >= (13.0 if toxicity > 0.5 else 10.0)
+
+## Reavalia o que continua desconhecido (o Mental pode ter subido, ou o animal foi capturado).
+func refresh_identification() -> void:
+	for a: Animal in livestock:
+		a.known = true
+		identified[String(a.species)] = true
+	for a: Animal in sightings:
+		a.known = a.known or knows_animal(a)
+	for item in player.inventory:
+		if item.data.has("unknown") and knows_plant(float(item.data.get("toxicity", 0.0))):
+			item.data.erase("unknown")
+
+## "" se dá para mediar entre as duas facções, senão o motivo.
+func negotiate_block(a_id: int, b_id: int) -> String:
+	if player.stat(&"diplomacy", db) < rules.negotiate_social:
+		return "Exige Diplomacia %d (atual %d)." % [rules.negotiate_social, player.stat(&"diplomacy", db)]
+	if a_id == b_id or not factions.has(a_id) or not factions.has(b_id) or not factions[a_id].known or not factions[b_id].known:
+		return "Escolha duas facções diferentes que você conheça."
+	if day() < int(negotiations.get("%d-%d" % [mini(a_id, b_id), maxi(a_id, b_id)], 0)):
+		return "Espere alguns dias antes de reunir essas duas de novo."
+	return ""
+
+func negotiate(a_id: int, b_id: int) -> String:
+	var error := negotiate_block(a_id, b_id)
+	if error != "":
+		return error
+	var a: Faction = factions[a_id]
+	var b: Faction = factions[b_id]
+	var value := FactionPolitics.new(self).relation(a, b)
+	negotiations["%d-%d" % [mini(a_id, b_id), maxi(a_id, b_id)]] = day() + 7
+	advance(8.0)
+	player.note(&"talk")
+	var chance := clampf(0.35 + (player.stat(&"diplomacy", db) - rules.negotiate_social) * 0.04 + (a.rel + b.rel) / 400.0, 0.1, 0.9)
+	var trained := Progression.train(player, "diplomacy", 6.0, training_multiplier())
+	var tail := "\n" + trained if trained != "" else ""
+	if rng.randf() >= chance:
+		a.change(-3)
+		b.change(-3)
+		return "A conversa azeda. %s e %s saem irritados com você.%s" % [a.name, b.name, tail]
+	a.relations[b_id] = mini(60, value + 20)
+	b.relations[a_id] = a.relations[b_id]
+	return "Você media um acordo: %s e %s agora se toleram mais (%d).%s" % [a.name, b.name, a.relations[b_id], tail]

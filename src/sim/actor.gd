@@ -71,9 +71,12 @@ func modifiers(db: ContentDB) -> Array:
 	return out
 
 func stat(stat_name: StringName, db: ContentDB) -> float:
-	var base: Dictionary = {&"max_hp": 100.0, &"max_mana": 100.0, &"armor": 0.0, &"strength": 10.0, &"speed": 10.0, &"charisma": 10.0,
-		&"spell_power": 10.0, &"mana_regen": 10.0, &"hp_regen": 2.0, &"perception": 10.0, &"animal_handling": 10.0, &"green_thumb": 10.0}
-	return Stats.resolve(float(base.get(stat_name, 0.0)), stat_name, modifiers(db))
+	var value := Attributes.BASE if Attributes.PRIMARY.has(stat_name) else 0.0
+	var primary := Attributes.parent_of(stat_name)
+	if primary != &"":
+		var row: Array = Attributes.TREE[primary][stat_name]
+		value = float(row[0]) + Attributes.over(self, primary, db) * float(row[1])
+	return Stats.resolve(value, stat_name, modifiers(db))
 
 func hp(db: ContentDB) -> float:
 	return maxf(0.0, stat(&"max_hp", db) - damage)

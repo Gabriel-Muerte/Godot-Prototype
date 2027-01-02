@@ -79,9 +79,24 @@ static func status_line(c: Commands) -> String:
 		"Na base" if c.at_base() else "Fora da base", p.hp(db), p.stat(&"max_hp", db), p.mana(db), p.stat(&"max_mana", db), c.world.materials,
 		world_text + (" · ⚔ EM COMBATE" if c.world.combat != null else "")]
 
+## Cada principal seguido dos seus subatributos.
+static func _train_order() -> Array:
+	var out: Array = []
+	for primary: StringName in Attributes.TREE:
+		out.append(String(primary))
+		for key: StringName in Attributes.TREE[primary]:
+			out.append(String(key))
+	return out
+
+static func _train_label(stat: String) -> String:
+	var primary := Attributes.parent_of(StringName(stat))
+	if primary == &"":
+		return "%s (todos os subs)" % Attributes.label(StringName(stat))
+	return "%s › %s" % [Attributes.PRIMARY_NAMES[primary], Attributes.label(StringName(stat))]
+
 static func _stats_text(a: Actor, db: ContentDB) -> String:
 	var out: PackedStringArray = []
-	for s in ["max_hp", "max_mana", "armor", "strength", "speed", "charisma"]:
+	for s in ["physical", "mental", "social", "max_hp", "max_mana", "armor", "strength", "speed"]:
 		out.append("%s %d" % [Describe.label(Describe.STATS, s), a.stat(StringName(s), db)])
 	return " · ".join(out)
 
@@ -222,13 +237,29 @@ static func _npc_label(c: Commands, npc: Actor) -> String:
 		int(npc.age), c.world.attitude(npc), " · morador" if npc.resident else "",
 		" · %s (%s)" % [f.name, f.stance()] if f else "", " · PRISIONEIRO" if npc.captive else (" · hostil" if c.world.is_hostile(npc) else " · escravizado" if npc.slave else " · lealdade %d" % npc.standing if f else "")]
 
+## Mediar entre facções rivais que você conhece (exige Social alto).
+static func _negotiations(c: Commands) -> Array:
+	var w := c.world
+	var options: Array = []
+	var known: Array = w.factions.values().filter(func(f: Faction) -> bool: return f.known)
+	for i in known.size():
+		for j in range(i + 1, known.size()):
+			if int(known[i].relations.get(known[j].id, 0)) < 0:
+				options.append(opt("Negociar: %s e %s" % [known[i].name, known[j].name], "negociar %d %d" % [known[i].id, known[j].id],
+					"Leva 8 h. Melhora a relação entre elas.", w.negotiate_block(known[i].id, known[j].id)))
+	return options
+
 static func _people(c: Commands) -> Dictionary:
 	var options: Array = []
 	for npc in c.world.nearby():
 		options.append(opt(_npc_label(c, npc), "menu npc %d" % npc.id, "Ver opções com esta pessoa."))
 	var note := "" if options else "Ninguém por perto. Use Viajar para encontrar pessoas."
-	return _menu("Pessoas por perto", "Confiança sobe com conversas e presentes (rende menos se repetir no mesmo dia).", [
+	var menu := _menu("Pessoas por perto", "Confiança sobe com conversas e presentes (rende menos se repetir no mesmo dia).", [
 		section("Ao seu alcance", options, note), section("", [opt("Viajar até alguém", "menu viajar"), opt("← Voltar", "voltar")])])
+	var talks := _negotiations(c)
+	if not talks.is_empty():
+		menu.sections.insert(1, section("Diplomacia", talks))
+	return menu
 
 static func _npc(c: Commands) -> Dictionary:
 	var w := c.world
@@ -270,16 +301,16 @@ static func _npc(c: Commands) -> Dictionary:
 	var training: Array = []
 	var learn: Array = []
 	var teaching := Teaching.new(w)
-	for stat: String in Progression.STEPS:
+	for stat: String in _train_order():
 		var why := far
 		if why == "" and rel < 20 and not npc.resident:
 			why = "Exige confiança 20 (atual %d)." % rel
-		training.append(opt("Treinar %s" % Progression.NAMES[stat], "treinar %d %s" % [npc.id, stat],
+		training.append(opt("Treinar %s" % _train_label(stat), "treinar %d %s" % [npc.id, stat],
 			"4 h. Rende mais se for a especialidade dele." + (" Especialidade!" if teaching.specialty(npc) == stat else ""), why))
 	for i in npc.skills.size():
 		var sk: Dictionary = npc.skills[i]
 		var why := far
-		var cost := 10 * int(sk.tier)
+		var cost := w.price(10 * int(sk.tier))
 		if why == "" and rel < 30 and not npc.captive:
 			why = "Exige confiança 30 (atual %d)." % rel
 		elif why == "" and Progression.skill_known(p, sk):
@@ -393,7 +424,7 @@ static func _spells(c: Commands) -> Dictionary:
 	var p := c.world.player
 	var options: Array = []
 	for i in p.spells.size():
-		var cost := SpellBuilder.cost_of(p.spells[i], c.db)
+		var cost := SpellBuilder.cost_of(p.spells[i], c.db, p)
 		options.append(opt("%s (%d mana)" % [p.spells[i].name, cost], "menu lancar %d" % (i + 1), _spell_summary(c, p.spells[i]),
 			"" if p.mana(c.db) >= cost else "Mana insuficiente."))
 	var usable: PackedStringArray = []
@@ -417,7 +448,7 @@ static func _cast(c: Commands) -> Dictionary:
 		return _spells(c)
 	var w := c.world
 	var spell := p.spells[c.focus_spell]
-	var cost := SpellBuilder.cost_of(spell, c.db)
+	var cost := SpellBuilder.cost_of(spell, c.db, c.world.player)
 	var no_mana := "" if p.mana(c.db) >= cost else "Mana insuficiente."
 	var harmful: bool = spell.components.any(func(x: Dictionary) -> bool:
 		var e := c.db.effect(StringName(x.effect))
@@ -441,7 +472,7 @@ static func _spell_builder(c: Commands) -> Dictionary:
 	var db := c.db
 	var p := c.world.player
 	var builder := c.builder
-	var total := SpellBuilder.cost_of({"components": builder.components}, db)
+	var total := SpellBuilder.cost_of({"components": builder.components}, db, c.world.player)
 	var intro := "Passo 1: dê um nome. Passo 2: escolha um efeito e ajuste. Passo 3: adicione-o. Passo 4: salve.\n"
 	intro += "Custo cresce com força, duração, área e alcance. Seu máximo de mana: %d.\n\n" % p.stat(&"max_mana", db)
 	intro += "Nome: %s\nCusto total: %d mana" % [builder.spell_name if builder.spell_name else "(sem nome)", total]
@@ -450,7 +481,7 @@ static func _spell_builder(c: Commands) -> Dictionary:
 	var parts: Array = []
 	for i in builder.components.size():
 		var one := {"components": [builder.components[i]]}
-		parts.append(opt("Remover efeito %d" % (i + 1), "magia remover %d" % (i + 1), "%s · %d mana" % [_spell_summary(c, one), SpellBuilder.cost_of(one, db)]))
+		parts.append(opt("Remover efeito %d" % (i + 1), "magia remover %d" % (i + 1), "%s · %d mana" % [_spell_summary(c, one), SpellBuilder.cost_of(one, db, c.world.player)]))
 	var sections: Array = [section("Efeitos na magia", parts, "" if parts else "Nenhum ainda.")]
 	var d := c.draft
 	if not d.is_empty():
@@ -565,6 +596,7 @@ static func _character(c: Commands) -> Dictionary:
 	var intro := "%s, %d anos · nível %d (xp %d/%d)\n%s\n\n%s" % [
 		p.name, int(p.age), p.level, p.xp, Progression.xp_needed(p.level), _stats_text(p, db), p.body.describe(db)]
 	var menu := _menu("Personagem", intro, [
+		section("Atributos", [], Attributes.summary(p, c.world.rules.miss_base, db)),
 		section("Habilidades", [], "\n".join(skills) if not skills.is_empty() else "Nenhuma ainda."),
 		section("Seu corpo libera", [], free if free else "Nada especial."),
 		section("Seu corpo bloqueia", [], locked if locked else "Nada."),
@@ -637,7 +669,7 @@ static func _combat(c: Commands) -> Dictionary:
 			"Golpe corpo a corpo com a arma equipada."))
 	var spells: Array = []
 	for i in p.spells.size():
-		var cost := SpellBuilder.cost_of(p.spells[i], c.db)
+		var cost := SpellBuilder.cost_of(p.spells[i], c.db, p)
 		spells.append(opt("%s (%d mana)" % [p.spells[i].name, cost], "menu lancar %d" % (i + 1), _spell_summary(c, p.spells[i]),
 			"" if p.mana(c.db) >= cost else "Mana insuficiente."))
 	var items: Array = []
@@ -865,8 +897,8 @@ static func _grow(c: Commands) -> Dictionary:
 	sections.append(section("Suas habilidades", [], "\n".join(known) if not known.is_empty() else "Nenhuma ainda. Subir de nível oferece opções."))
 	var train: Array = []
 	var mult := w.training_multiplier()
-	for stat: String in Progression.STEPS:
-		train.append(opt("Treinar %s" % Progression.NAMES[stat], "treinar " + stat, "4 h%s." % (" · treino acelerado pela base (x%.1f)" % mult if mult > 1.0 else "")))
+	for stat: String in _train_order():
+		train.append(opt("Treinar %s" % _train_label(stat), "treinar " + stat, "4 h%s." % (" · treino acelerado pela base (x%.1f)" % mult if mult > 1.0 else "")))
 	sections.append(section("Treinar sozinho", train, "Também melhora usando: lutar treina força, gastar mana treina regeneração."))
 	var jail: Array = []
 	for npc in w.prisoners():

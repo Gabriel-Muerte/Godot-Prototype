@@ -115,6 +115,7 @@ func _visit(species: AnimalSpeciesDef, plant_def: PlantSpeciesDef) -> String:
 	var area := w.db.area(&"planicie")
 	var visitor := AnimalGenerator.generate(w.db, species.id, area, w.rng)
 	w.add_sighting(visitor)
+	visitor.known = w.knows_animal(visitor)
 	var text := "%s foi atraído pelo seu cultivo de %s." % [visitor.display_name(w.db), plant_def.display_name.to_lower()]
 	# Predadores seguem as presas
 	for s: AnimalSpeciesDef in w.db.all(&"AnimalSpeciesDef"):

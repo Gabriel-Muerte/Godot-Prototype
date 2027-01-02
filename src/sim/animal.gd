@@ -13,6 +13,8 @@ var age_days: int = 0
 var nickname: String = ""
 ## Filhote selvagem: caçá-lo faz os adultos perseguirem quem caçou
 var young := false
+## Falso enquanto o jogador não reconhece a espécie
+var known := true
 
 func max_hp(db: ContentDB) -> float:
 	var def := db.species(species)
@@ -30,6 +32,8 @@ func armor(db: ContentDB) -> float:
 	return float(def.base_armor) if def else 0.0
 
 func display_name(db: ContentDB) -> String:
+	if not known:
+		return "Filhote desconhecido" if young else "Criatura desconhecida"
 	var def := db.species(species)
 	var base := def.display_name if def else String(species)
 	if young:
@@ -53,7 +57,7 @@ func temper_summary(db: ContentDB) -> String:
 	return ", ".join(names)
 
 func describe(db: ContentDB) -> String:
-	return "%s [%s] vida %d/%d%s" % [display_name(db), temper_summary(db), int(hp(db)), int(max_hp(db)),
+	return "%s [%s] vida %d/%d%s" % [display_name(db), temper_summary(db) if known else "temperamento desconhecido", int(hp(db)), int(max_hp(db)),
 		" | domesticado (ger. %d)" % generation if domesticated() else (" | domesticação %d%%" % int(tame) if tame > 0.0 else "")]
 
 ## Como reage ao jogador ao avistá-lo: ataca, foge, aproxima, ignora.
@@ -85,7 +89,7 @@ func to_dict() -> Dictionary:
 	for x in tags:
 		t.append(String(x))
 	return {"species": species, "tags": t, "traits": traits.duplicate(), "attrs": attrs.duplicate(), "damage": damage,
-		"tame": tame, "generation": generation, "captive": captive, "age_days": age_days, "nickname": nickname, "young": young}
+		"tame": tame, "generation": generation, "captive": captive, "age_days": age_days, "nickname": nickname, "young": young, "known": known}
 
 static func from_dict(d: Dictionary) -> Animal:
 	var a := Animal.new()
@@ -101,4 +105,5 @@ static func from_dict(d: Dictionary) -> Animal:
 	a.age_days = int(d.age_days)
 	a.nickname = String(d.nickname)
 	a.young = bool(d.get("young", false))
+	a.known = bool(d.get("known", true))
 	return a

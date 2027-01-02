@@ -39,8 +39,9 @@ func talk(npc: Actor, player: Actor, day: int, bonus_look := 0) -> String:
 		if line.once:
 			npc.relationship.set_flag(&"said_" + line.id)
 	npc.relationship.set_flag(&"conheceu")
-	npc.relationship.change(npc.relationship.diminishing("talk", bonus))
-	return "%s: \"%s\"" % [npc.name, text]
+	npc.relationship.change(Attributes.relation_gain(player, npc.relationship.diminishing("talk", bonus), db))
+	var trained := Progression.train(player, "empathy", 1.0)
+	return "%s: \"%s\"%s" % [npc.name, text, "\n" + trained if trained != "" else ""]
 
 func give(npc: Actor, player: Actor, item: ItemInstance, day: int) -> String:
 	player.inventory.erase(item)
@@ -50,7 +51,7 @@ func give(npc: Actor, player: Actor, item: ItemInstance, day: int) -> String:
 	npc.inventory.append(item)
 	var def := db.item(item.def_id)
 	var gain := def.value / (2 if def.category == &"gift" else 5)
-	npc.relationship.change(npc.relationship.diminishing("gift", clampi(gain, 1, 20)))
+	npc.relationship.change(Attributes.relation_gain(player, npc.relationship.diminishing("gift", clampi(gain, 1, 20)), db))
 	npc.relationship.remember(&"presente", day)
 	return "%s aceita %s." % [npc.name, item.full_name(db)]
 

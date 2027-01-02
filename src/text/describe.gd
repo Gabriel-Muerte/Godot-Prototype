@@ -2,18 +2,16 @@ class_name Describe extends RefCounted
 ## Gera explicações a partir dos próprios Resources, então valem também para mods.
 
 const STATS := {
-	"max_hp": "Vida máx.", "max_mana": "Mana máx.", "armor": "Armadura", "strength": "Força",
+	"physical": "Físico", "mental": "Mental", "social": "Social", "resistance": "Resistência", "dexterity": "Destreza", "focus": "Concentração",
+	"aim": "Pontaria", "learning": "Aprendizado", "ingenuity": "Engenho", "knowledge": "Conhecimento", "empathy": "Empatia", "bargaining": "Barganha", "diplomacy": "Diplomacia", "max_hp": "Vida máx.", "max_mana": "Mana máx.", "armor": "Armadura", "strength": "Força",
 	"speed": "Velocidade", "charisma": "Carisma", "damage": "Dano", "range": "Alcance",
 	"noise": "Ruído", "ammo": "Munição", "spell_power": "Potência mágica", "mana_regen": "Regen. de mana",
 	"hp_regen": "Regen. de vida", "perception": "Percepção", "animal_handling": "Trato com animais", "green_thumb": "Mão verde",
 }
-const STAT_HELP := """O QUE CADA ATRIBUTO FAZ
-Vida: quanto dano você aguenta.
-Mana: combustível das magias (recupera com o tempo).
-Armadura: reduz o dano recebido.
-Força: exigida para equipar armas pesadas.
-Velocidade: encurta o tempo das viagens.
-Carisma: cada ponto acima de 10 reduz em 1 a confiança exigida para recrutar; a cada 5, conversas rendem +1."""
+const STAT_HELP := """COMO OS ATRIBUTOS FUNCIONAM
+Físico, Mental e Social são os principais. Cada um se divide em subatributos, e é o sub que faz efeito no jogo.
+Treinar um principal melhora todos os subs dele um pouco; treinar um sub melhora só aquele.
+Nível, corpo, itens e habilidades também somam. Em 10, um sub está no normal."""
 
 const SLOTS := {
 	"torso": "Torso", "pernas": "Pernas", "maos": "Mãos", "pescoco": "Pescoço", "cabelo": "Cabelo",

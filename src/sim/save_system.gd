@@ -17,7 +17,7 @@ static func to_dict(w: World) -> Dictionary:
 	return {"version": VERSION, "hours": w.hours, "materials": w.materials, "rng_state": str(w.rng.state),
 		"player": w.player.to_dict(), "player_pos": [w.player_pos.x, w.player_pos.y],
 		"current_location_id": w.current_location_id,
-		"rules": w.rules.to_dict(), "traps": w.traps.duplicate(true), "alliances": w.alliances.duplicate(true), "vendettas": w.vendettas.duplicate(true), "needs": w.needs.duplicate(), "decay_level": w.decay_level, "produce_progress": w.produce_progress,
+		"rules": w.rules.to_dict(), "traps": w.traps.duplicate(true), "alliances": w.alliances.duplicate(true), "vendettas": w.vendettas.duplicate(true), "identified": w.identified.duplicate(), "negotiations": w.negotiations.duplicate(), "needs": w.needs.duplicate(), "decay_level": w.decay_level, "produce_progress": w.produce_progress,
 		"base": w.base.to_dict(), "pregnancies": w.pregnancies.duplicate(true), "npcs": npcs,
 		"locations": w.locations.map(func(l: Location) -> Dictionary: return l.to_dict()),
 		"factions": w.factions.values().map(func(f: Faction) -> Dictionary: return f.to_dict()),
@@ -87,6 +87,8 @@ static func from_dict(d: Dictionary, db: ContentDB) -> World:
 	w.traps.assign(d.get("traps", []))
 	w.alliances.assign(d.get("alliances", []))
 	w.vendettas.assign(d.get("vendettas", []))
+	w.identified = d.get("identified", {}).duplicate()
+	w.negotiations = d.get("negotiations", {}).duplicate()
 	for f: Faction in w.factions.values():
 		if f.part_tiers.is_empty():
 			f.build_tiers(db)

@@ -44,7 +44,7 @@ MAGIA    efeitos | magias | lancar <magia#> [npc]
          magia nova [nome] | magia nome <nome> | magia add <efeito> <mag> [dur] [area] [self|touch|target]
          magia salvar | magia cancelar
 BASE     predios | base | construir <id> <x> <y> [girar] | demolir <x> <y>
-ANIMAIS  animais | observar <n> | cacar <n> | capturar <n> [item#] | armadilha colocar/recolher | domesticar c<n> [item#]
+ANIMAIS  animais | observar <n> | cacar <n> | capturar <n> [item#] | armadilha colocar/recolher | negociar <facção> <facção> | domesticar c<n> [item#]
          cruzar animal c<a> c<b> [atributo] | abater c<n> | soltar c<n>
 PLANTAS  plantas | plantar <item#> | colher <n> | cruzar planta <a> <b> [atributo]
 EVOLUIR  habilidades | escolher <n> | treinar <atributo> | treinar <npc> <atributo> | aprender <npc> [n]
@@ -102,6 +102,7 @@ func execute(line: String) -> String:
 		out = _create(cmd, args)
 	else:
 		out = _play(cmd, args)
+	world.refresh_identification()
 	if world.fainted:
 		out += "\n" + world.collapse()
 	if not _messages.is_empty():
@@ -338,7 +339,7 @@ func _summary(npc: Actor) -> String:
 
 func _status() -> String:
 	var p := world.player
-	return "Dia %d, %02d:00 | Nível %d (xp %d/%d) | Vida %d/%d | Mana %d/%d | Força %d | Armadura %d | Materiais %d" % [
+	return Attributes.summary(p, world.rules.miss_base, db) + "\nDia %d, %02d:00 | Nível %d (xp %d/%d) | Vida %d/%d | Mana %d/%d | Força %d | Armadura %d | Materiais %d" % [
 		world.day(), int(world.hours) % 24, p.level, p.xp, Progression.xp_needed(p.level), p.hp(db), p.stat(&"max_hp", db),
 		p.mana(db), p.stat(&"max_mana", db), p.stat(&"strength", db), p.stat(&"armor", db), world.materials]
 
@@ -378,7 +379,7 @@ func _skills_text() -> String:
 			lines.append("  %d. %s" % [i + 1, Progression.describe_skill(offer.options[i], db)])
 	var growth: PackedStringArray = []
 	for k: String in p.growth:
-		growth.append("%s +%s" % [Progression.NAMES.get(k, k), String.num(float(p.growth[k]))])
+		growth.append("%s +%s" % [Attributes.label(StringName(k)), String.num(float(p.growth[k]))])
 	if not growth.is_empty():
 		lines.append("Crescimento: " + ", ".join(growth))
 	return "\n".join(lines)
@@ -389,7 +390,7 @@ const PAGE_OF := {
 	"construir": "construir", "demolir": "construir", "status": "personagem", "corpo": "personagem",
 	"locais": "viajar", "faccoes": "viajar", "explorar": "explorar", "animais": "animais", "plantas": "plantas",
 	"habilidades": "evoluir", "prisioneiros": "evoluir", "escolher": "evoluir", "treinar": "evoluir",
-	"observar": "animais", "cacar": "animais", "capturar": "animais", "armadilha": "animais", "domesticar": "animais", "abater": "animais", "soltar": "animais",
+	"observar": "animais", "cacar": "animais", "capturar": "animais", "negociar": "pessoas", "armadilha": "animais", "domesticar": "animais", "abater": "animais", "soltar": "animais",
 	"colher": "plantas", "plantar": "plantas",
 }
 
@@ -424,6 +425,10 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 	_follow(cmd, args)
 	match cmd:
 		"ajuda": return HELP_GAME
+		"negociar":
+			if args.size() < 2:
+				return "Uso: negociar <id da facção> <id da facção>"
+			return world.negotiate(first.to_int(), _arg(args, 1).to_int())
 		"beber": return world.drink() if world.rules.survival else "Só no modo Survival."
 		"dormir": return world.sleep() if world.rules.survival else "Só no modo Survival."
 		"status": return _status()
@@ -548,7 +553,7 @@ func _play(cmd: String, args: PackedStringArray) -> String:
 		"magias":
 			var out: PackedStringArray = []
 			for i in p.spells.size():
-				out.append("  %d. %s (%d mana)" % [i + 1, p.spells[i].name, SpellBuilder.cost_of(p.spells[i], db)])
+				out.append("  %d. %s (%d mana)" % [i + 1, p.spells[i].name, SpellBuilder.cost_of(p.spells[i], db, p)])
 			return "\n".join(out) if out else "Nenhuma magia."
 		"lancar":
 			var i := first.to_int() - 1
@@ -713,7 +718,7 @@ func _spell(args: PackedStringArray) -> String:
 		"add":
 			var error := builder.add(StringName(_arg(args, 1)), _arg(args, 2).to_int(), _arg(args, 3, "1").to_int(),
 				_arg(args, 4, "0").to_int(), _arg(args, 5, "target"))
-			return _ok(error, "Custo atual: %d mana." % SpellBuilder.cost_of({"components": builder.components}, db))
+			return _ok(error, "Custo atual: %d mana." % SpellBuilder.cost_of({"components": builder.components}, db, world.player))
 		"efeito":
 			var e := db.effect(StringName(_arg(args, 1)))
 			if e == null:
